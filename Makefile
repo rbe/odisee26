@@ -53,16 +53,15 @@
 # The Gradle line is ./gradlew :webservice:test :clients:client-java:test :clients:client-javafx:test :oxt:test :webservice:integrationTest :test
 # make test-office runs :webservice:libreOfficeTest.
 # make test-minio runs :webservice:minioTest.
-# make test-keycloak runs :webservice:keycloakTest.
 # make test-java runs :clients:client-java:javaClientOfficeTest.
 # make ci runs setup, build, test, and report. It does not publish and it does not run test-java.
-# The JUnit targets test-office, test-minio, test-keycloak, and test-java start their own containers.
+# The JUnit targets test-office, test-minio, and test-java start their own containers.
 # They do not use the compose stack from make stack.
 #
 # Stop and remove:
 # make stop runs ./gradlew :webservice:stopOdisee.
-# It stops odisee-lo-test (startLibreOffice), odisee-minio-test (startMinio),
-# and odisee-keycloak-test (startKeycloak), and it stops the compose project odisee
+# It stops odisee-lo-test (startLibreOffice) and odisee-minio-test (startMinio),
+# and it stops the compose project odisee
 # (services odisee, minio, and keycloak).
 # make rm runs ./gradlew :webservice:removeOdiseeContainers.
 # It removes the test containers with podman rm -f and removes the stack with
@@ -116,7 +115,7 @@ ifeq ($(value TOOLS),host)
 GRADLE = $(GRADLE_RUN) $(GRADLE_IMAGE) ./gradlew --no-daemon --console=plain
 endif
 # The targets that start containers from Gradle (test-java, test-office,
-# test-minio, test-keycloak, stack, stop, rm, clean-images) run the same
+# test-minio, stack, stop, rm, clean-images) run the same
 # image with the Podman socket of the host and the host network. The
 # podman client in the image starts the containers through that socket,
 # and Gradle connects to their published ports on 127.0.0.1. PODMAN_SOCKET
@@ -179,7 +178,7 @@ ODICTL := webservice/src/main/container/bin/odictl
 export CLIENT_ID
 export CLIENT_SECRET
 
-.PHONY: ensure-podman gradle-image stack user token test-office test-minio test-keycloak test-java pull rm clean-images
+.PHONY: ensure-podman gradle-image stack user token test-office test-minio test-java pull rm clean-images
 
 gradle-image: ## Build the Gradle toolchain image from gradle/Containerfile, once
 ifeq ($(value TOOLS),host)
@@ -219,10 +218,6 @@ test-office: ## LibreOffice tests 1-3. Starts its own container, not the compose
 test-minio: ## MinIO store test. Starts its own container, not the compose stack
 	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
 	$(GRADLE_PODMAN) :webservice:minioTest
-
-test-keycloak: ## Keycloak client-credentials test. Starts its own container, not the compose stack
-	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
-	$(GRADLE_PODMAN) :webservice:keycloakTest
 
 publish-github: ## Match CI: release MAJOR.MINOR.PATCH-run with the Linux zip
 	@$(call SDLC_LOG,publish-github,_publish-github)

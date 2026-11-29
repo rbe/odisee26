@@ -397,8 +397,6 @@ That token's username is the directory.
 `GET /odisee/ready` stays anonymous.
 There is no HTTP admin route.
 
-`./gradlew :webservice:keycloakTest` starts its own Keycloak container, runs `odictl user`, and requests one client-credentials token.
-That task does not use this compose file.
 `./gradlew :webservice:test` does not start Keycloak.
 
 === Web Server
