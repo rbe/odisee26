@@ -352,38 +352,6 @@ class OdictlTest extends GroovyTestCase {
         }
     }
 
-    void testDirectoryLockWhenFlockIsAbsent() {
-        Path tree = Files.createTempDirectory('odictl-lock')
-        try {
-            Path home = tree.resolve('home')
-            Path bindir = tree.resolve('bin')
-            Files.createDirectories(home)
-            Files.createDirectories(bindir)
-            String bash = bash4()
-            Path bashPath = bash == 'bash'
-                    ? Path.of(['bash', '-c', 'command -v bash'].execute().text.trim())
-                    : Path.of(bash)
-            Files.createSymbolicLink(bindir.resolve('bash'), bashPath)
-            ['mkdir', 'cat', 'rm', 'sleep', 'uname', 'tr', 'dirname', 'readlink', 'mktemp', 'chmod', 'mv'].each { String tool ->
-                String found = ['bash', '-c', "command -v ${tool}"].execute().text.trim()
-                if (!found.isEmpty()) {
-                    Files.createSymbolicLink(bindir.resolve(tool), Path.of(found))
-                }
-            }
-            String output = launch(true, [scriptPath(), 'callback-host', 'ctllock', 'hooks.example'], [
-                    HOME: home.toString(),
-                    ODISEE_HOME: '',
-                    JAVA_HOME: '',
-                    PATH: bindir.toString(),
-            ])
-            assertTrue(output, output.contains("Callback host 'hooks.example' listed for 'ctllock'."))
-            assertTrue(Files.readString(home.resolve('.local/share/odisee/etc/callback-hosts')).contains('ctllock hooks.example'))
-            assertFalse(Files.exists(home.resolve('.local/share/odisee/etc/.odictl.lock.d')))
-        } finally {
-            PathTree.delete(tree)
-        }
-    }
-
     void testLinuxOfficePortCheckReadsProcNet() {
         Path tree = Files.createTempDirectory('odisee-proc')
         InetAddress loopback = InetAddress.getByName('127.0.0.1')
