@@ -112,7 +112,7 @@ GRADLE = $(GRADLE_RUN) $(PODMAN_NET_ARGS) $(GRADLE_ARGS)
 # Host mode (TOOLS=host of r-project-setup): Gradle runs from the JDK on
 # PATH, for a machine without Podman, such as a cloud session. In host
 # mode GRADLE_RUN drops the image name that follows it.
-ifeq ($(TOOLS),host)
+ifeq ($(value TOOLS),host)
 GRADLE = $(GRADLE_RUN) $(GRADLE_IMAGE) ./gradlew --no-daemon --console=plain
 endif
 # The targets that start containers from Gradle (test-java, test-office,
@@ -182,7 +182,7 @@ export CLIENT_SECRET
 .PHONY: ensure-podman gradle-image stack user token test-office test-minio test-keycloak test-java pull rm clean-images
 
 gradle-image: ## Build the Gradle toolchain image from gradle/Containerfile, once
-ifeq ($(TOOLS),host)
+ifeq ($(value TOOLS),host)
 	@true
 else
 	@set -eu; \
