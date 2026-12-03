@@ -18,11 +18,10 @@ compose() {
   "$podman" compose -p odisee -f "$compose_dir/compose.yaml" "$@"
 }
 
-# Containers started by startLibreOffice, startMinio, and startKeycloak.
+# Containers started by startLibreOffice and startMinio.
 test_containers=(
   odisee-lo-test
   odisee-minio-test
-  odisee-keycloak-test
 )
 
 stop_container() {

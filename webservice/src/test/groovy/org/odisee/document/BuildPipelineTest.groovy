@@ -57,7 +57,6 @@ class BuildPipelineTest extends GroovyTestCase {
         assertTrue(web.contains('compose.yaml'))
         assertTrue(web.contains('exclude("**/GenerationBasisTest.class")'))
         assertTrue(web.contains('exclude("**/MinioStoreTest.class")'))
-        assertTrue(web.contains('exclude("**/KeycloakClientCredentialsTest.class")'))
 
         String client = new File(root, 'clients/client-java/build.gradle.kts').text
         assertTrue(client.contains('exclude("**/OdiseeClientLocalTest.class")'))
