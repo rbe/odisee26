@@ -1,0 +1,8 @@
+adr_index[7]{id,status,title,adrs,skills,roadmap}:
+  ADR-0001,Accepted,One v2 request contract and one status decision,,r-api-design;r-security;r-jvm;r-develop;r-review,W-1
+  ADR-0002,Accepted,"Per-request state, template lookup, and instruction sets",ADR-0001,r-jvm;r-develop;r-review,
+  ADR-0003,Accepted,OpenID Connect login and per-user directories,ADR-0004,r-security;r-jvm;r-develop;r-review,
+  ADR-0004,Accepted,odictl is the only management path,,r-shell;r-security;r-develop;r-review,
+  ADR-0005,Accepted,The office pool comes from etc/odiinst and has deadlines,ADR-0004,r-jvm;r-develop;r-review,
+  ADR-0006,Accepted,"Delivery, jobs, and callbacks stay per user",ADR-0003;ADR-0004,r-security;r-api-design;r-jvm;r-develop;r-review,
+  ADR-0007,Accepted,"Make, Podman, tests, and the book",,r-jvm;r-shell;r-develop;r-review;r-release,W-4
