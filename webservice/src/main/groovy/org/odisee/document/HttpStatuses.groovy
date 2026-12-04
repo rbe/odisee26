@@ -18,8 +18,8 @@ import java.util.zip.ZipException
 
 /**
  * HTTP status and body for a failed request.
- * 400 is a bad request. 401 is no login. 403 is a logged-in user who is not an admin.
- * 404 is a missing template. 409 is an existing user. 422 is an instruction the schema allowed.
+ * 400 is a bad request. 401 is no login. 404 is a missing template.
+ * 422 is an instruction the schema allowed.
  * 500 is an unexpected server error. 503 is the office pool.
  * This is the only place that chooses the status.
  */
