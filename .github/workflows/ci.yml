@@ -162,8 +162,12 @@ jobs:
             ~/.gradle/projects/*/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
           restore-keys: gradle-${{ runner.os }}-
+      - run: make editorconfig
+      - run: make format
+      - run: make lint
       - run: make test
-      - run: make test-java
+      - run: make integration
+      - run: make coverage
       - uses: actions/upload-artifact@v7
         if: always()
         with:
