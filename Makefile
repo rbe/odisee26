@@ -55,6 +55,7 @@
 # make test-minio runs :webservice:minioTest.
 # make test-java runs :clients:client-java:javaClientOfficeTest.
 # make ci runs setup, build, test, and report. It does not publish and it does not run test-java.
+# The CI job test runs make test, then make test-java, so test-java gates a publish.
 # The JUnit targets test-office, test-minio, and test-java start their own containers.
 # They do not use the compose stack from make stack.
 #
@@ -86,7 +87,7 @@
 IMAGE ?= ghcr.io/rbe/odisee26
 PACKAGE ?= rbe/odisee26
 KEEP_VERSIONS ?= 2
-SDLC_JOBS ?= setup build test test-java publish-container publish-github
+SDLC_JOBS ?= setup build test publish-container publish-github
 SDLC_CI ?= setup build test report
 HELP_LEAD ?= Odisee. The Makefile is the interface. A laptop and CI run the same targets.
 CI_IMAGE ?= localhost/odisee26:ci

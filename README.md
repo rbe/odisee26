@@ -20,7 +20,7 @@ export JAVA_HOME=/path/to/jdk-21
 
 The zip contains `application.jar`, `bin/odictl`, `etc/`, the Java client, the LibreOffice extension, and the HTML documentation.
 
-CI is one workflow, `.github/workflows/ci.yml`. Each job checks out, moves artifacts, and calls `make`. `make setup` resolves dependencies. `make build` writes the zip and stages the boot JAR. `make test` runs the unit tests that do not start a container. `make test-java` runs the LibreOffice proof and does not gate publish. `make publish-github` releases the zip. `make publish-container` publishes the image. `make report` is last.
+CI is one workflow, `.github/workflows/ci.yml`. Each job checks out, moves artifacts, and calls `make`. `make setup` resolves dependencies. `make build` writes the zip and stages the boot JAR. `make test` runs the unit tests that do not start a container. `make test-java` runs the LibreOffice proof in the `test` job, so it gates publish. `make publish-github` releases the zip. `make publish-container` publishes the image. `make report` is last.
 
 Podman tasks are not part of `build`. They need a local Podman service. `:webservice:startStack` builds the service image (Ubuntu 26.04, OpenJDK 21, headless LibreOffice Writer, Calc, and Impress) and starts `odisee`, `minio`, and `keycloak` with `podman compose` from `webservice/src/main/container/compose.yaml`. Odisee listens on port 8080, MinIO on 9000, and Keycloak on 8180. `:webservice:libreOfficeTest` builds the test image at `webservice/src/test/container/libreoffice`. `:webservice:minioTest` starts a throwaway MinIO and stores one object. `:webservice:test` does not start a container.
 
