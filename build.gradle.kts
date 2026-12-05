@@ -17,13 +17,13 @@ plugins {
 
 group = "org.odisee"
 
-// Local project version. Publish uses `make version` (the nearest vMAJOR.MINOR.PATCH
-// tag plus GITHUB_RUN_NUMBER) and does not read this value. ODISEE_BUILD_NUMBER
-// still renames a local build, for example 2.6.0-42.
+// Project version. On GitHub Actions the run number is the build number, so a
+// build of run 42 has the version 2.6.0-42. That is the shape `make version`
+// publishes. A local build has no GITHUB_RUN_NUMBER and the version 2.6.0.
 val odiseeBaseVersion = "2.6.0"
 extra["odiseeBaseVersion"] = odiseeBaseVersion
-val odiseeBuildNumber = System.getenv("ODISEE_BUILD_NUMBER")?.trim()?.takeIf { it.isNotEmpty() }
-version = if (odiseeBuildNumber == null) odiseeBaseVersion else "$odiseeBaseVersion-$odiseeBuildNumber"
+val githubRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.trim()?.takeIf { it.isNotEmpty() }
+version = if (githubRunNumber == null) odiseeBaseVersion else "$odiseeBaseVersion-$githubRunNumber"
 
 tasks.register("printVersion") {
     group = "Odisee"

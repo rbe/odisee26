@@ -18,7 +18,6 @@ import groovy.xml.StreamingMarkupBuilder
 import groovy.xml.XmlUtil
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-import org.xml.sax.EntityResolver
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 
@@ -88,25 +87,6 @@ final class XmlHelper {
             // A parser that does not know one feature still has the others.
         }
     }
-
-    /**
-     * Local entity resolver.
-     */
-    static class CachedEntityResolver implements EntityResolver {
-
-        @Override
-        InputSource resolveEntity(String publicId, String systemId) {
-            new InputSource(XmlHelper.getResourceAsStream('dtd/' + systemId.split('/').last()))
-        }
-
-    }
-
-    /**
-     *
-     static entityResolver = [
-     resolveEntity: { String publicId, String systemId ->
-     try {new InputSource(XmlHelper.getResourceAsStream('dtd/' + systemId.split('/').last()))} catch (e) {null}}] as EntityResolver
-     */
 
     /**
      * Convert an XML string to a DOM element.
