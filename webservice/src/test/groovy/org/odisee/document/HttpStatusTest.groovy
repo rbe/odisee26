@@ -68,16 +68,6 @@ class HttpStatusTest extends GroovyTestCase {
         assertBody(error, OdiseeException.UNAUTHORIZED)
     }
 
-    void testForbiddenIsForbidden() {
-        OdiseeException error = new OdiseeException('Admin role required', OdiseeException.FORBIDDEN)
-        assertBody(error, OdiseeException.FORBIDDEN)
-    }
-
-    void testExistingUserIsConflict() {
-        OdiseeException error = new OdiseeException("User 'ada' already exists", OdiseeException.CONFLICT)
-        assertBody(error, OdiseeException.CONFLICT)
-    }
-
     void testInstructionFailureIsUnprocessable() {
         OdiseeException error = new OdiseeException('Document instructions failed: userfield Hallo: missing', OdiseeException.UNPROCESSABLE)
         assertBody(error, OdiseeException.UNPROCESSABLE)

@@ -1,8 +1,8 @@
 # One pipeline. Delivery is the service image and a GitHub release of the
 # Linux zip. The image is a LibreOffice image, published for linux/amd64 and linux/arm64. The office
-# proof is test-java. It does not gate publish. There is no docs job:
-# packageDistribution renders the book into the zip.
-# Jobs: setup, then build, test, and test-java beside each other, then
+# proof is test-java. The test job runs it after make test, so it gates publish.
+# There is no docs job: packageDistribution renders the book into the zip.
+# Jobs: setup, then build and test beside each other, then
 # publish-container and publish-github (each needs build and test), then report.
 # A developer or agent can do everything this pipeline does through Make.
 # The YAML only checks out, uploads and downloads artifacts, restores and
@@ -22,7 +22,7 @@
 # report is last and still runs when an earlier job fails or is skipped.
 # Gradle cache: setup restores caches and wrapper of ~/.gradle/projects/*,
 # resolves the dependencies, and saves the cache when the key is new.
-# build, test, and test-java only restore it (r-github-pipeline, R-154).
+# build and test only restore it (r-github-pipeline, R-154).
 
 name: CI
 
@@ -35,7 +35,7 @@ on:
         description: Job to run (with the jobs it needs, then report)
         required: true
         type: choice
-        options: [setup, build, test, test-java, publish-container, publish-github, report]
+        options: [setup, build, test, publish-container, publish-github, report]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -162,7 +162,12 @@ jobs:
             ~/.gradle/projects/*/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
           restore-keys: gradle-${{ runner.os }}-
+      - run: make editorconfig
+      - run: make format
+      - run: make lint
       - run: make test
+      - run: make integration
+      - run: make coverage
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -177,34 +182,6 @@ jobs:
             clients/client-java/build/test-results
             clients/client-javafx/build/test-results
             oxt/build/test-results
-          if-no-files-found: ignore
-          retention-days: 1
-
-  test-java:
-    needs: setup
-    if: (github.event_name == 'push' && needs.setup.outputs.board-only != 'true') || contains(fromJSON('["test-java","report"]'), inputs.job)
-    runs-on: ubuntu-26.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - name: Restore the Gradle cache
-        id: gradle-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.gradle/projects/*/caches
-            ~/.gradle/projects/*/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
-          restore-keys: gradle-${{ runner.os }}-
-      - run: make test-java
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: report-test-java
-          path: |
-            build/logs
-            build/summaries
-            clients/client-java/build/test-results
             clients/client-java/build/java-client-server.log
           if-no-files-found: ignore
           retention-days: 1
@@ -284,7 +261,7 @@ jobs:
           retention-days: 1
 
   report:
-    needs: [setup, build, test, test-java, publish-container, publish-github]
+    needs: [setup, build, test, publish-container, publish-github]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     steps:
@@ -300,7 +277,6 @@ jobs:
           JOB_RESULT_SETUP: ${{ needs.setup.result }}
           JOB_RESULT_BUILD: ${{ needs.build.result }}
           JOB_RESULT_TEST: ${{ needs.test.result }}
-          JOB_RESULT_TEST_JAVA: ${{ needs.test-java.result }}
           JOB_RESULT_PUBLISH_CONTAINER: ${{ needs.publish-container.result }}
           JOB_RESULT_PUBLISH_GITHUB: ${{ needs.publish-github.result }}
       - uses: actions/upload-artifact@v7
