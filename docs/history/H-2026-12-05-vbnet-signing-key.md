@@ -16,7 +16,7 @@ proposals: []
 
 ## Develop
 
-Deleted `clients/client-vbnet/src/vb/OdiseeClient/Odisee_TemporaryKey.pfx`. Its certificate expired on 2013-10-16. `Odisee.vbproj` no longer names the key file or its thumbprint, and `SignManifests` is `false`. No test: this build does not compile the VB.NET client.
+Deleted `clients/client-vbnet/src/vb/OdiseeClient/Odisee_TemporaryKey.pfx`. Its certificate expired on 2013-10-16. `Odisee.vbproj` no longer names the key file or its thumbprint, and `SignManifests` is `false`. Deleted the two ClickOnce files under `publish/`, which that key signed. No test: this build does not compile the VB.NET client.
 
 ## Review
 
