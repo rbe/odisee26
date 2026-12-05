@@ -41,9 +41,9 @@ indent_size = unset
 indent_size = unset
 
 # Other tools or other authors write these files. LibreOffice writes the extension
-# in oxt/Odisee, and Visual Studio writes the VB.NET client. The licence texts and
-# the XHTML DTDs are copies of third-party files.
-[{oxt/Odisee/**,clients/client-vbnet/**,LICENSE,LICENSE-*,**/LICENSE/**,**/LICENSE.txt,**.dtd,**.ent}]
+# in oxt/Odisee, and Visual Studio writes the VB.NET client. The licence texts
+# are copies of third-party files.
+[{oxt/Odisee/**,clients/client-vbnet/**,LICENSE,LICENSE-*,**/LICENSE/**,**/LICENSE.txt}]
 charset = unset
 end_of_line = unset
 insert_final_newline = unset
