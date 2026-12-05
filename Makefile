@@ -102,28 +102,24 @@ JDK_IMAGE ?= docker.io/library/eclipse-temurin:21-jdk
 # jvm.mk would default GRADLE_VERSION to another version. This project uses the wrapper version below.
 GRADLE_VERSION ?= 8.14.5
 GRADLE_IMAGE ?= localhost/odisee26-gradle:21-$(shell cksum < gradle/Containerfile | cut -d ' ' -f 1)
-# Extra podman run arguments of the Gradle run, such as -e for a proxy.
-GRADLE_RUN_ARGS ?=
-GRADLE_RUN = mkdir -p "$(GRADLE_CACHE)" && podman run --rm --init
-GRADLE_ARGS = $(GRADLE_RUN_ARGS) $(MAVEN_MIRROR_ARGS) -e CI -e GITHUB_RUN_NUMBER \
-	-e GRADLE_USER_HOME=/gradle -v "$(GRADLE_CACHE)":/gradle:Z -v "$(CURDIR)":"$(CURDIR)":Z -w "$(CURDIR)" \
-	$(GRADLE_IMAGE) ./gradlew --no-daemon --console=plain
-GRADLE = $(GRADLE_RUN) $(PODMAN_NET_ARGS) $(GRADLE_ARGS)
-# Host mode (TOOLS=host of r-project-setup): Gradle runs from the JDK on
-# PATH, for a machine without Podman, such as a cloud session. In host
-# mode GRADLE_RUN drops the image name that follows it.
-ifeq ($(value TOOLS),host)
+# GRADLE_RUN of jvm.mk builds the podman run line: the network, the Maven mirror,
+# CI, the Gradle cache, and the work tree. GRADLE_RUN_ARGS adds what is local here:
+# --init, GITHUB_RUN_NUMBER, and the work tree mounted at its own path, so a path in a
+# test is the same path on the host. Its -w replaces the /work of jvm.mk. A caller
+# adds more arguments, such as -e for a proxy, in the environment or with
+# `make GRADLE_RUN_ARGS=...`. `override` keeps the mount when a caller sets the variable.
+override GRADLE_RUN_ARGS += --init -e GITHUB_RUN_NUMBER -v "$(CURDIR)":"$(CURDIR)":Z -w "$(CURDIR)"
 GRADLE = $(GRADLE_RUN) $(GRADLE_IMAGE) ./gradlew --no-daemon --console=plain
-endif
 # The targets that start containers from Gradle (test-java, test-office,
 # test-minio, stack, stop, rm, clean-images) run the same
 # image with the Podman socket of the host and the host network. The
 # podman client in the image starts the containers through that socket,
 # and Gradle connects to their published ports on 127.0.0.1. PODMAN_SOCKET
 # of jvm.mk names the socket, and make podman-socket starts it when it is off.
+# Host mode (TOOLS=host) comes from jvm.mk: GRADLE_RUN drops the image name that follows it.
 GRADLE_PODMAN = $(GRADLE_RUN) --network host --security-opt label=disable \
 	-e CONTAINER_HOST=unix:///run/podman/podman.sock -v "$(PODMAN_SOCKET)":/run/podman/podman.sock \
-	$(GRADLE_ARGS)
+	$(GRADLE_IMAGE) ./gradlew --no-daemon --console=plain
 
 # The command variables of the Make contract. Each runs the real recipe
 # below through SDLC_LOG, which writes build/logs and build/summaries.
@@ -172,7 +168,7 @@ NAME ?= press
 GH_REPO ?= $(PACKAGE)
 
 include .claude/skills/r-github-pipeline/sdlc.mk
-# wrapper, jvm-tooling, and podman-socket. GRADLE_RUN, GRADLE_IMAGE, and JDK_IMAGE above win over its defaults.
+# wrapper, jvm-tooling, and podman-socket, and the GRADLE_RUN line. GRADLE_IMAGE, JDK_IMAGE, and GRADLE_VERSION above win over its defaults.
 include .claude/skills/r-jvm/jvm.mk
 
 ODICTL := webservice/src/main/container/bin/odictl
