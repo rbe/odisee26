@@ -5,6 +5,7 @@ package org.odisee.document
 
 import com.sun.star.lang.XComponent
 import com.sun.star.text.XTextCursor
+import com.sun.star.text.XTextGraphicObjectsSupplier
 import com.sun.star.text.XTextTable
 import com.sun.star.text.XTextTablesSupplier
 import groovy.test.GroovyTestCase
@@ -194,17 +195,22 @@ class InstructionPathsTest extends GroovyTestCase {
         }
     }
 
-    // The method calls Odisee.Graphic.insertGraphicAtBookmarkUsingDispatcher. The library names the module WriterGraphic.
-    void testInsertGraphicAtBookmarkDoesNotFindItsMacro() {
+    void testInsertGraphicAtBookmarkAddsOneGraphic() {
+        Path logo = templates.resolve('Odisee_Logo.png')
+        Files.copy(containerVar().resolve('image/Odisee_Logo.png'), logo, StandardCopyOption.REPLACE_EXISTING)
         withOpenTemplate('HelloOdisee.ott') { XComponent component ->
-            try {
-                OOoBookmarkCategory.insertGraphicAtBookmark(component, 'OdiseeLogo',
-                        containerVar().resolve('image/Odisee_Logo.png').toFile())
-                fail('the Odisee Basic library has no module Graphic')
-            } catch (OdiseeException e) {
-                assertEquals(OdiseeException.UNPROCESSABLE, e.httpStatus)
-            }
+            int before = graphicCount(component)
+
+            OOoBookmarkCategory.insertGraphicAtBookmark(component, 'OdiseeLogo', logo.toFile())
+
+            assertEquals(before + 1, graphicCount(component))
         }
+    }
+
+    private static int graphicCount(XComponent component) {
+        use(UnoCategory) {
+            component.uno(XTextGraphicObjectsSupplier).graphicObjects.elementNames.length
+        } as int
     }
 
     private void withOpenTemplate(String name, Closure body) {
