@@ -34,7 +34,8 @@ class OOoBookmarkCategory {
     def static insertGraphicAtBookmark(com.sun.star.lang.XComponent component, String bookmark, java.io.File url) {
         String fileUrl = url.toPath().toUri().toString()
         use(OOoDocumentCategory) {
-            component.executeOdiseeMacro('WriterGraphic.insertGraphicAtBookmarkUsingDispatcher',
+            // The dispatcher variant of the library inserts nothing into a hidden document.
+            component.executeOdiseeMacro('WriterGraphic.insertGraphicAtBookmark',
                     [component, bookmark, fileUrl] as Object[])
         }
     }
