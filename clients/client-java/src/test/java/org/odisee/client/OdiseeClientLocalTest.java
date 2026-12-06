@@ -4,6 +4,7 @@ package org.odisee.client;
 // id: ADR-0003
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -15,6 +16,9 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,6 +46,7 @@ import org.junit.Test;
 /**
  * The Hallo request through {@link OdiseeClient} against a local server. LibreOffice is the
  * container started by {@code :webservice:startLibreOffice}. Plain and gzip bodies both run here.
+ * Two request files of {@code var/request} run with the templates of {@code var/template}.
  * This class is not part of the default test task.
  */
 public class OdiseeClientLocalTest {
@@ -148,6 +153,24 @@ public class OdiseeClientLocalTest {
   }
 
   @Test
+  public void helloOdiseeRequestFileFillsTheFieldAndTheTableCell() throws Exception {
+    final byte[] pdf = postRequestFile("test_21_HelloOdisee_single_pdfa.xml");
+
+    assertPdfContains(pdf, "art of coding UG");
+    assertPdfContains(pdf, "support@odisee.de");
+  }
+
+  @Test
+  public void sectionTestRequestFileShowsOnlySection2() throws Exception {
+    final byte[] pdf = postRequestFile("test_31_SectionTest.xml");
+
+    final String text = pdfText(pdf);
+    assertTrue(text, text.contains("START OF SECTION 2"));
+    assertFalse(text, text.contains("START OF SECTION 1"));
+    assertFalse(text, text.contains("START OF SECTION 3"));
+  }
+
+  @Test
   public void noCredentialsIs401AndWritesNoPdf() throws Exception {
     final Path output = home.resolve("var/user").resolve(USER).resolve("output");
     final Set<String> before = filesUnder(output);
@@ -172,6 +195,27 @@ public class OdiseeClientLocalTest {
     return client.process(false);
   }
 
+  private static byte[] postRequestFile(final String name) throws Exception {
+    final Path file = containerVar().resolve("request").resolve(name);
+    final HttpRequest request =
+        HttpRequest.newBuilder(URI.create(generateUrl))
+            .header("Authorization", "Bearer " + accessToken)
+            .header("Content-Type", "text/xml; charset=UTF-8")
+            .POST(HttpRequest.BodyPublishers.ofFile(file))
+            .build();
+    final HttpResponse<byte[]> response =
+        HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofByteArray());
+    assertEquals(
+        new String(response.body(), StandardCharsets.UTF_8) + tail(serverLog),
+        200,
+        response.statusCode());
+    return response.body();
+  }
+
+  private static Path containerVar() {
+    return Path.of(required("odisee.containerVar"));
+  }
+
   private static void assertDocxContains(final byte[] docx, final String value) throws IOException {
     assertTrue("DOCX is empty. " + tail(serverLog), docx != null && docx.length > 4);
     assertEquals('P', (char) docx[0]);
@@ -190,11 +234,15 @@ public class OdiseeClientLocalTest {
   }
 
   private static void assertPdfContains(final byte[] pdf, final String value) throws IOException {
+    final String text = pdfText(pdf);
+    assertTrue(text, text.contains(value));
+  }
+
+  private static String pdfText(final byte[] pdf) throws IOException {
     assertTrue("PDF is empty. " + tail(serverLog), pdf != null && pdf.length > 4);
     assertEquals('%', (char) pdf[0]);
     try (PDDocument document = Loader.loadPDF(pdf)) {
-      final String text = new PDFTextStripper().getText(document);
-      assertTrue(text, text.contains(value));
+      return new PDFTextStripper().getText(document).replaceAll("[ \\t\\u00a0]+", " ");
     }
   }
 
@@ -218,14 +266,16 @@ public class OdiseeClientLocalTest {
     Files.createDirectories(userRoot.resolve("work"));
     Files.createDirectories(userRoot.resolve("output"));
     LetterTemplate.write(userRoot.resolve("template").resolve("Letter.ott"));
-    final Path hallo = Path.of(required("odisee.halloTemplate"));
-    if (!Files.isRegularFile(hallo)) {
-      fail("HalloOdisee template is missing: " + hallo);
+    for (final String template : List.of("HalloOdisee.ott", "HelloOdisee.ott", "SectionTest.ott")) {
+      final Path source = containerVar().resolve("template").resolve(template);
+      if (!Files.isRegularFile(source)) {
+        fail("Template is missing: " + source);
+      }
+      Files.copy(
+          source,
+          userRoot.resolve("template").resolve(template),
+          StandardCopyOption.REPLACE_EXISTING);
     }
-    Files.copy(
-        hallo,
-        userRoot.resolve("template").resolve("HalloOdisee.ott"),
-        StandardCopyOption.REPLACE_EXISTING);
     accessToken = sign(issuer);
   }
 
