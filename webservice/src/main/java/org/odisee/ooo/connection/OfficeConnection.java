@@ -268,62 +268,6 @@ public class OfficeConnection {
     wasBootstrappedAlready = true;
     // Connection is established
     connected = true;
-    /*
-    // Create a UnoUrlResolver
-    Object urlResolver = null;
-    try {
-        urlResolver = xLocalServiceManager.createInstanceWithContext("com.sun.star.bridge.UnoUrlResolver", xLocalContext);
-    } catch (com.sun.star.uno.Exception e) {
-        throw new OdiseeServerException("Cannot create UNO url resolver", e);
-    }
-    // Query for the XUnoUrlResolver interface
-    XUnoUrlResolver xUrlResolver = queryInterface(XUnoUrlResolver.class, urlResolver);
-    Object rInitialObject = null;
-    try {
-        // Import the object
-        rInitialObject = xUrlResolver.resolve(unoURL);
-    } catch (com.sun.star.connection.NoConnectException e) {
-        throw new OdiseeServerException("Couldn't connect to remote server", e);
-    } catch (com.sun.star.connection.ConnectionSetupException e) {
-        throw new OdiseeServerException("Couldn't access necessary local resource to establish the interprocess connection", e);
-    } catch (com.sun.star.lang.IllegalArgumentException e) {
-        throw new OdiseeServerException("uno-url is syntactical illegal (" + unoURL + ")", e);
-    } catch (com.sun.star.uno.RuntimeException e) {
-        throw new OdiseeServerException("Got UNO RuntimeException", e);
-    }
-    if (null != rInitialObject) {
-        XMultiComponentFactory xOfficeFactory = queryInterface(XMultiComponentFactory.class, rInitialObject);
-        // Retrieve the component context as property (it is not yet exported from the office)
-        // Query for the XPropertySet interface.
-        XPropertySet xProperySet = queryInterface(XPropertySet.class, xOfficeFactory);
-        // Get the default context from the office server.
-        Object oDefaultContext = null;
-        try {
-            oDefaultContext = xProperySet.getPropertyValue("DefaultContext");
-        } catch (UnknownPropertyException e) {
-            throw new OdiseeServerException("Cannot get DefaultContext", e);
-        } catch (WrappedTargetException e) {
-            throw new OdiseeServerException("Cannot get DefaultContext", e);
-        }
-        // Query for the interface XComponentContext.
-        XComponentContext xComponentContext = queryInterface(XComponentContext.class, oDefaultContext);
-        // Get remote service manager
-        xRemoteServiceManager = xComponentContext.getServiceManager();
-        // Now create the desktop service
-        // NOTE: use the office component context here!
-        try {
-            desktop = xOfficeFactory.createInstanceWithContext("com.sun.star.frame.Desktop", xComponentContext);
-        } catch (com.sun.star.uno.Exception e) {
-            throw new OdiseeServerException("Cannot get Desktop", e);
-        }
-        // Query the XComponentLoader interface from the desktop
-        xComponentLoader = queryInterface(XComponentLoader.class, desktop);
-        // This instance was bootstrapped already
-        wasBootstrappedAlready = true;
-    } else {
-        throw new OdiseeServerException("Given initial-object name unknown at server side");
-    }
-    */
   }
 
   public void setFaulted(final boolean faulted) {

@@ -30,16 +30,6 @@ public final class UnoHelper {
         socketAddress.getHostName(), socketAddress.getPort());
   }
 
-  public static int getHost(String unoURL) throws OdiseeServerException {
-    HashMap connectionParameters = null;
-    try {
-      connectionParameters = UnoUrl.parseUnoUrl(unoURL).getConnectionParameters();
-      return Integer.parseInt((String) connectionParameters.get("host"));
-    } catch (com.sun.star.lang.IllegalArgumentException e) {
-      throw new OdiseeServerException("Cannot extract host from UNOHelper URL", e);
-    }
-  }
-
   public static int getPort(String unoURL) throws OdiseeServerException {
     HashMap connectionParameters = null;
     try {
@@ -88,11 +78,4 @@ public final class UnoHelper {
     PropertyValue propertyValue = makePropertyValue(name, value);
     properties.add(propertyValue);
   }
-
-  /* TODO
-  public static void main(String[] args) throws OdiseeServerException {
-      System.out.println(UnoHelper.getPort("uno:socket,host=78.47.242.148,port=2083;urp;StarOffice.ServiceManager"));
-  }
-  */
-
 }

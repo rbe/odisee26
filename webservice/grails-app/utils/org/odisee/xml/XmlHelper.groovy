@@ -10,10 +10,7 @@
  */
 package org.odisee.xml
 
-import groovy.xml.XmlNodePrinter
-import groovy.xml.XmlSlurper
 import groovy.xml.slurpersupport.GPathResult
-import groovy.xml.slurpersupport.NodeChild
 import groovy.xml.StreamingMarkupBuilder
 import groovy.xml.XmlUtil
 import org.w3c.dom.Document
@@ -114,54 +111,6 @@ final class XmlHelper {
     }
 
     /**
-     * Convert an XML string to a DOM element.
-     * @param xml String
-     * @return org.w3c.dom.Element The document element.
-     */
-    static Element asElement(final List<String> xml) {
-        asElement(xml.join(''))
-    }
-
-    /**
-     *
-     * @param arg
-     * @return org.w3c.dom.Element The document element.
-     */
-    static Element asElement(final NodeChild arg) {
-        final String xmlString = new StreamingMarkupBuilder().bind {
-            mkp.yield arg
-        }.toString()
-        parseDocument(xmlString).documentElement
-    }
-
-    /**
-     * Convert XML to string.
-     * Uses StreamingMarkupBuilder to generate XML with correct german umlauts.
-     * @param b
-     * @return
-     */
-    static String asString(final byte[] b) {
-        final XmlSlurper parser = new XmlSlurper()
-        final Writer writer = new StringWriter()
-        final GPathResult root = parser.parse(new ByteArrayInputStream(b))
-        new XmlNodePrinter(new PrintWriter(writer)).print(root)
-        final String xml = new StreamingMarkupBuilder().bind {
-            odisee { mkp.yieldUnescaped writer.toString() }
-        }.toString()
-        xml
-    }
-
-    /**
-     * Convert XML to string.
-     * Uses StreamingMarkupBuilder to generate XML with correct german umlauts.
-     * @param str
-     * @return
-     */
-    static String asString(final String str) {
-        toString(str.bytes)
-    }
-
-    /**
      * Convert XML to string.
      * Uses StreamingMarkupBuilder to generate XML with correct german umlauts.
      * @param requestXML
@@ -188,16 +137,6 @@ final class XmlHelper {
                 mkp.yieldUnescaped xml
             }
         }.toString()
-    }
-
-    /**
-     * Parse POST body: can be just text or gzip'ed stream.
-     * Does not use request.XML as it relies on HTTP request headers.
-     */
-    static Element convertToXmlElement(final InputStream inputStream) {
-        final List<String> lines = inputStream.readLines('UTF-8')
-        final Element xml = XmlHelper.asElement(lines)
-        xml
     }
 
 }

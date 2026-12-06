@@ -32,8 +32,4 @@ final class OdiinstReloader {
         applied = text
     }
 
-    String appliedText() {
-        applied
-    }
-
 }

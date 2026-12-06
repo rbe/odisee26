@@ -28,7 +28,7 @@ tasks.named<Test>("test") {
 
 tasks.register<Test>("javaClientOfficeTest") {
     group = "Odisee"
-    description = "Java client Hallo request against a local server and LibreOffice"
+    description = "Java client requests and the request files of var/request against a local server and LibreOffice"
     val webserviceProject = project(":webservice")
     dependsOn(
         webserviceProject.tasks.named("startLibreOffice"),
@@ -49,8 +49,8 @@ tasks.register<Test>("javaClientOfficeTest") {
     systemProperty("odisee.serverJar", bootJar.get().archiveFile.get().asFile.absolutePath)
     systemProperty("odisee.libreoffice.port", "2002")
     systemProperty(
-        "odisee.halloTemplate",
-        webserviceProject.file("src/main/container/var/template/HalloOdisee.ott").absolutePath,
+        "odisee.containerVar",
+        webserviceProject.file("src/main/container/var").absolutePath,
     )
     systemProperty(
         "odisee.serverLog",

@@ -18,7 +18,7 @@ export JAVA_HOME=/path/to/jdk-21
 
 `build/distributions/odisee-2.6.0-linux-x86_64.zip`
 
-The zip contains `application.jar`, `bin/odictl`, `etc/`, the Java client, the LibreOffice extension, and the HTML documentation.
+The zip contains `application.jar`, `bin/odictl`, `etc/`, the Java client, the source of the Oracle, PHP, and VB.NET clients under `client/`, the LibreOffice extension, and the HTML documentation. `make test-php` checks the PHP client. This build does not compile the Oracle and VB.NET clients.
 
 CI is one workflow, `.github/workflows/ci.yml`. Each job checks out, moves artifacts, and calls `make`. `make setup` resolves dependencies. `make build` writes the zip and stages the boot JAR. `make test` runs the unit tests that do not start a container. `make integration` runs `make test-java`, the LibreOffice proof, in the `test` job, so it gates publish. `make publish-github` releases the zip. `make publish-container` publishes the image. `make report` is last.
 

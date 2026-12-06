@@ -15,14 +15,13 @@
 # IntelliJ can run the stack Gradle task (`startStack`) from the Odisee group.
 # HTTP files in webservice/src/test/resources/intellij/ POST to localhost:8080 and do not send a bearer token.
 #
-# `make user` runs webservice/src/main/container/bin/odictl user.
+# `make user` runs `odictl user` inside the odisee container of `make stack`.
 # NAME defaults to press.
-# It sets ODISEE_KEYCLOAK_ISSUER=http://127.0.0.1:8180/realms/odisee,
-# ODISEE_KEYCLOAK_ADMIN=admin, and ODISEE_KEYCLOAK_ADMIN_PASSWORD=admin.
+# The container environment in compose.yaml holds ODISEE_HOME and the Keycloak variables.
 # It prints the client id and secret (client_id and client_secret).
 # Pass those to make token as CLIENT_ID and CLIENT_SECRET.
-# odictl writes var/user/NAME and etc/oidc under ODISEE_HOME.
-# ODISEE_HOME defaults to $HOME/.local/share/odisee.
+# odictl writes var/user/NAME and etc/oidc under /home/odisee in that container.
+# The host needs no bash 4 and no flock.
 # This file does not contain a secret.
 #
 # `make token` reads CLIENT_ID and CLIENT_SECRET from the environment.
@@ -79,8 +78,6 @@
 # The targets that start containers from Gradle run Gradle in that same image with the Podman socket of the host. The host needs no JDK.
 # On a Mac the Podman binary is /opt/homebrew/bin/podman or /usr/local/bin/podman.
 # Gradle checks PATH and then those two paths (gradle/podman-executable.gradle.kts).
-# macOS /bin/bash is 3.2. odictl re-execs Homebrew bash
-# (/opt/homebrew/bin/bash or /usr/local/bin/bash). Otherwise brew install bash.
 
 .DEFAULT_GOAL := help
 
@@ -175,11 +172,20 @@ include .claude/skills/r-github-pipeline/sdlc.mk
 # wrapper, jvm-tooling, and podman-socket, and the GRADLE_RUN line. GRADLE_IMAGE, JDK_IMAGE, and GRADLE_VERSION above win over its defaults.
 include .claude/skills/r-jvm/jvm.mk
 
-ODICTL := webservice/src/main/container/bin/odictl
 export CLIENT_ID
 export CLIENT_SECRET
 
-.PHONY: ensure-podman gradle-image stack user token test-office test-minio test-java pull rm clean-images
+# make test-php checks the syntax of each PHP file of clients/client-php and runs
+# clients/client-php/src/test/JsonRequestTest.php. PHP runs in Podman without a network.
+# With TOOLS=host, php of the host runs. make test runs this target.
+PHP_IMAGE ?= docker.io/library/php:8.3-cli-alpine
+ifeq ($(value TOOLS),host)
+PHP_RUN =
+else
+PHP_RUN = podman run --rm --network none -v "$(CURDIR)":/work:Z -w /work $(PHP_IMAGE)
+endif
+
+.PHONY: ensure-podman gradle-image stack user token test-office test-minio test-java test-php pull rm clean-images
 
 gradle-image: ## Build the Gradle toolchain image from gradle/Containerfile, once
 ifeq ($(value TOOLS),host)
@@ -212,6 +218,10 @@ ensure-podman:
 test-java: ## Match CI: Java client office proof. Starts its own containers, not the compose stack
 	@$(call SDLC_LOG,test-java,_test-java)
 
+test-php: ## PHP client. Check the syntax of each PHP file and run JsonRequestTest.php
+	@set -eu; \
+	$(PHP_RUN) sh -c 'set -eu; for f in $$(find clients/client-php -name "*.php"); do php -l "$$f" >/dev/null; done; php clients/client-php/src/test/JsonRequestTest.php'
+
 test-office: ## LibreOffice tests 1-3. Starts its own container, not the compose stack
 	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
 	$(GRADLE_PODMAN) :webservice:libreOfficeTest
@@ -227,11 +237,14 @@ stack: ## Local stack. Build the image and start odisee on 8080, MinIO on 9000, 
 	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
 	$(GRADLE_PODMAN) :webservice:startStack
 
-user: ## After stack. Run odictl user. NAME defaults to press. Prints the client id and secret
-	ODISEE_KEYCLOAK_ISSUER=http://127.0.0.1:8180/realms/odisee \
-	ODISEE_KEYCLOAK_ADMIN=admin \
-	ODISEE_KEYCLOAK_ADMIN_PASSWORD=admin \
-	$(ODICTL) user "$(NAME)"
+user: ## After stack. Run odictl user in the odisee container. NAME defaults to press. Prints the client id and secret
+	@set -eu; \
+	container=$$(podman ps -q --filter label=com.docker.compose.project=odisee --filter label=com.docker.compose.service=odisee | head -n 1); \
+	if [ -z "$$container" ]; then \
+		echo "The odisee container is not running. Run make stack first." >&2; \
+		exit 1; \
+	fi; \
+	podman exec "$$container" odictl user "$(NAME)"
 
 token: ## After user. Request a client-credentials token. Set CLIENT_ID and CLIENT_SECRET
 	$(if $(and $(CLIENT_ID),$(CLIENT_SECRET)),,$(error CLIENT_ID and CLIENT_SECRET are required))
@@ -287,6 +300,7 @@ _test:
 	@set -eu; \
 	$(THIS_MAKE) --no-print-directory gradle-image; \
 	$(GRADLE) :webservice:test :clients:client-java:test :oxt:test :webservice:integrationTest :test jacocoTestReport; \
+	$(THIS_MAKE) --no-print-directory test-php; \
 	printf '# test\n\nJUnit XML is under each project build/test-results. Coverage is in build/reports/jacoco.\n' > build/summaries/test.md
 
 _test-java:

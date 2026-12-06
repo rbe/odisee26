@@ -28,47 +28,4 @@ final class NameHelper {
         s[0..s.length - 2].join(S_DOT)
     }
 
-    /**
-     * HelloWorld -> Hello_World
-     * helloWorld -> hello_World
-     */
-    static String mapCamelCaseToUnderscore(s) {
-        def buf = new StringBuilder()
-        s.eachWithIndex { c, i ->
-            if (i > 0 && Character.isUpperCase((char) c)) {
-                buf << "_"
-            }
-            buf << c
-        }
-        buf.charAt(0) == "_" ? buf.substring(1) : buf.toString()
-    }
-
-    /**
-     * Hello_World -> HelloWorld
-     * hello_World -> helloWorld
-     */
-    static String mapUnderscoreToCamelCase(s) {
-        def buf = new StringBuilder()
-        s.eachWithIndex { c, i ->
-            if (c != "_") {
-                buf << (i > 0 && s.charAt(i - 1) == "_" ? c.toUpperCase() : c)
-            }
-        }
-        buf.toString()
-    }
-
-    /**
-     * Hello-World -> HelloWorld
-     * hello-World -> helloWorld
-     */
-    static String mapDashToCamelCase(s) {
-        def buf = new StringBuilder()
-        s.eachWithIndex { c, i ->
-            if (c != "-") {
-                buf << (i > 0 && s.charAt(i - 1) == "-" ? c.toUpperCase() : c)
-            }
-        }
-        buf.toString()
-    }
-
 }

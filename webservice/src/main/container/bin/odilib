@@ -7,21 +7,6 @@
 # Nutzung unterliegt Lizenzbedingungen. Use is subject to license terms.
 #
 
-# macOS /bin/bash is 3.2 and rejects declare -A.
-# This file is sourced. $0 is the entry script that was invoked.
-if [ "${BASH_VERSINFO[0]}" -lt 4 ]
-then
-    for _odisee_bash in /opt/homebrew/bin/bash /usr/local/bin/bash
-    do
-        if [ -x "${_odisee_bash}" ]
-        then
-            exec "${_odisee_bash}" "$0" "$@"
-        fi
-    done
-    echo "Odisee needs bash 4 or newer. On macOS: brew install bash." >&2
-    exit 1
-fi
-
 #
 # Directories stay in this process. The login shell does not see them.
 # ODISEE_HOME is the value already in the environment, or $HOME/.local/share/odisee.
@@ -46,17 +31,12 @@ odisee_internal_paths() {
     ODISEE_USER_PROFILE=${ODISEE_VAR}/profile
     ODISEE_TMP=${ODISEE_VAR}/tmp
     ODISEE_BACKUP=${ODISEE_VAR}/backup
-    ODISEE_SRC=${ODISEE_HOME}/src
-    ODISEE_EXT=${ODISEE_SRC}/extension
     ODISEE_FQHN=$(uname -n)
     ODISEE_OS=$(uname -s)
     ODISEE_ARCH=$(uname -m)
     ODISEE_WD_TIMEOUT=${ODISEE_WD_TIMEOUT:-5}
-    ODISEE_EXT_VND="vnd.artofcoding.odisee.Odisee"
-    SED=${SED:-$(command -v sed || true)}
     export -n ODISEE_LIBEXEC ODISEE_ETC ODISEE_INST ODISEE_VAR ODISEE_LOG \
-        ODISEE_USER ODISEE_USER_PROFILE ODISEE_TMP ODISEE_BACKUP \
-        ODISEE_SRC ODISEE_EXT
+        ODISEE_USER ODISEE_USER_PROFILE ODISEE_TMP ODISEE_BACKUP
 }
 
 odisee_internal_paths
@@ -67,10 +47,6 @@ odisee_internal_paths
 
 # OpenOffice installation, binaries, libraries
 declare OOO_HOME
-declare OOO_UNOPKG
-declare OOOJ
-declare OOOU
-declare OOOL
 
 # Instance configuration as associative array
 declare -A INSTCFG
@@ -108,32 +84,6 @@ is_cmdopt() {
         [ -z "${cmdopt[$o]:-}" ] && ok=false
     done
     echo $ok
-}
-
-#
-# Is an option not specified?
-#
-isnot_cmdopt() {
-    local ok=true
-    for o in $*
-    do
-        [ -n "${cmdopt[$o]:-}" ] && ok=false
-    done
-    echo $ok
-}
-
-#
-# Set default value for an option, if not given through command line.
-#
-def_cmdopt() {
-    [ -z "${cmdopt[$1]:-}" ] && cmdopt[$1]=$2
-}
-
-#
-# Set default value for an -o option, if not given through command line.
-#
-def_option() {
-    [ -z "${option[$1]:-}" ] && option[$1]=$2
 }
 
 #
@@ -304,13 +254,6 @@ get_pid_by_port() {
 }
 
 #
-# Count soffice processes.
-#
-count_process() {
-    echo $(ps ax | grep -v grep | grep -c soffice)
-}
-
-#
 # Check if an instance exists in odiinst.
 #
 inst_exists() {
@@ -338,27 +281,6 @@ exit_inst_does_not_exist() {
         echo "Odisee: Instance '${inst}' does not exist."
         exit 1
     fi
-}
-
-#
-# Get all unique OOO_HOME.
-#
-get_inst_names() {
-    echo $(cat ${ODISEE_INST} | awk -F\| '{print $1}')
-}
-
-#
-# Get all, unique OOO_HOME.
-#
-get_uniq_inst_home() {
-    echo $(cat ${ODISEE_INST} | awk -F\| '{print $1" "$4}' | uniq -f 1 | awk '{print $2}')
-}
-
-#
-# Get names of all OpenOffice instances having a unique OOO_HOME.
-#
-get_names_of_uniq_inst_home() {
-    echo $(cat ${ODISEE_INST} | awk -F\| '{print $1" "$4}' | uniq -f 1 | awk '{print $1}')
 }
 
 #
@@ -483,19 +405,6 @@ setup_inst() {
     get_inst_cfg ${inst}
     OOO_HOME="${INSTCFG[home]}"
     OOO_PROGRAM="${OOO_HOME}/program"
-    OOO_UNOPKG=${OOO_PROGRAM}/unopkg
-    # TODO Still needed?
-    ####OOOJ=${OOO_HOME}/basis-link/ure-link/share/java
-    ####[ ! -d ${OOOJ} ] && echo "Odisee: Directory ${OOOJ} does not exist."
-    ####OOOU=${OOO_HOME}/basis-link/program/classes
-    ####[ ! -d ${OOOU} ] && echo "Odisee: Directory ${OOOU} does not exist."
-    ####OOOL=${OOO_HOME}/basis-link/program:${OOO_HOME}/basis-link/program/components:${OOO_HOME}/basis-link/ure-link/lib
-    # TODO Reset IFS
-    #    IFS=:
-    #    for d in ${OOOL}
-    #    do
-    #        [ ! -d ${d} ] && echo "Odisee: Directory ${d} does not exist."
-    #    done
     # Set UNO path
     UNO_PATH=${OOO_PROGRAM}
     export UNO_PATH
@@ -504,13 +413,6 @@ setup_inst() {
     ##HOME=${INSTCFG[data]}
     ##[ ! -d ${HOME} ] && mkdir -p ${HOME}
     ##export HOME
-    # Copy juh.jar into program folder: http://user.services.openoffice.org/en/forum/viewtopic.php?f=44&t=10825
-    #if [ -n "${OOO_PROGRAM}" -a ! -e ${OOO_PROGRAM}/juh.jar ]; then
-        #echo "Copying juh.jar to ${OOO_PROGRAM}"
-        #sudo cp ${OOOJ}/juh.jar ${OOO_PROGRAM}
-    #fi
-    # Make classpath (for certain OOo instance) with JARs for Java.
-    INST_CP=${OOO_PROGRAM}/juh.jar:${OOOJ}/jurt.jar:${OOOJ}/ridl.jar:${OOOU}/unoil.jar
 }
 
 #
@@ -780,92 +682,6 @@ show_instance() {
 #
 list_instances() {
     awk -F\| '$1 !~ /^[[:space:]]*(#|$)/ {print $1}' "${ODISEE_INST}"
-}
-
-#
-# TODO Get informations about installed extensions.
-#
-get_extension_cfg() {
-    # List of extension identifier
-    local identifier=$(sudo ${OOO_UNOPKG} | grep Identifier | ${SED} "s/Identifier: //g")
-    for ident in ${identifier}
-    do
-        local tmp=OOO_UNOPKG$$
-        sudo ${OOO_UNOPKG} list ${ident} > ${tmp}
-    done
-}
-
-#
-# Remove an extension.
-#
-remove_extension() {
-    local ident=$1
-    local shared=${2:-}
-    local opts=""
-    if [ x"${shared}" != x"" ]
-    then
-        opts="--shared"
-    fi
-    echo "Removing extension ${ident} (options: ${opts})"
-    echo sudo ${OOO_UNOPKG} remove ${opts} ${ident}
-}
-
-#
-# Install an extension.
-#
-install_extension() {
-    local oxt=$1
-    local shared=${2:-}
-    local opts=""
-    if [ x"${shared}" != x"" ]
-    then
-        opts="--shared"
-    fi
-    echo "Installing extension ${oxt} (options: ${opts})"
-    echo sudo ${OOO_UNOPKG} add ${opts} ${oxt}
-}
-
-#
-# Update extension installed in OpenOffice instance.
-# ATTENTION: Call when no OpenOffice instances are running!
-#
-update_extension() {
-    local inst=$1
-    local ident=$2
-    local oxt=$3
-    # Stop OpenOffice instance
-    stop_instance ${inst}
-    # Update extension
-    echo "Updating OpenOffice instance ${inst}"
-    setup_inst ${inst}
-    remove_extension ${ident} shared
-    install_extension ${oxt} shared
-    # Start OpenOffice instance
-    start_instance ${inst}
-}
-
-#
-# Update all installed OpenOffice extensions.
-#
-update_all_oxt() {
-    cd ${ODISEE_EXT}
-    for ext in *
-    do
-        echo -n "Building Odisee extension..."
-        ant -q -logfile=${ODISEE_LOG}/build_${ext}_oxt.log world
-        if [ $? -eq 0 ]
-        then
-            echo " OK."
-            update_extension ${ODISEE_EXT_VND} ${ODISEE_EXT}/Odisee/dist/Odisee.oxt
-        else
-            echo " FAILED."
-            exit 1
-        fi
-    done
-    for inst in $(get_names_of_uniq_inst_home)
-    do
-        echo $inst
-    done
 }
 
 #
