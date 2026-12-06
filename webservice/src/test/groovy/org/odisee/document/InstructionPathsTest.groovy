@@ -127,6 +127,14 @@ class InstructionPathsTest extends GroovyTestCase {
         assertEquals(1, documents.size())
     }
 
+    void testMacroInstructionRunsAMacroOfTheOdiseeBasicLibrary() {
+        List documents = generate('HalloOdisee', 'pdf', '''<macro name="Odisee.Basic.changeChar" language="Basic" location="application">
+        <parameter>abc</parameter><parameter>b</parameter><parameter>x</parameter>
+      </macro>''')
+
+        assertEquals(1, documents.size())
+    }
+
     void testMacroInstructionWithAnUnknownMacroIs422() {
         try {
             generate('HalloOdisee', 'pdf', '<macro name="Standard.NoModule.noMacro" language="Basic" location="document"/>')
@@ -186,12 +194,13 @@ class InstructionPathsTest extends GroovyTestCase {
         }
     }
 
-    void testInsertGraphicAtBookmarkNeedsTheOdiseeExtension() {
+    // The method calls Odisee.Graphic.insertGraphicAtBookmarkUsingDispatcher. The library names the module WriterGraphic.
+    void testInsertGraphicAtBookmarkDoesNotFindItsMacro() {
         withOpenTemplate('HelloOdisee.ott') { XComponent component ->
             try {
                 OOoBookmarkCategory.insertGraphicAtBookmark(component, 'OdiseeLogo',
                         containerVar().resolve('image/Odisee_Logo.png').toFile())
-                fail('the Odisee Basic library is not installed in this LibreOffice')
+                fail('the Odisee Basic library has no module Graphic')
             } catch (OdiseeException e) {
                 assertEquals(OdiseeException.UNPROCESSABLE, e.httpStatus)
             }

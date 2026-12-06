@@ -85,10 +85,22 @@ tasks.named<Test>("test") {
     }
 }
 
+val libreOfficeImageDir = layout.buildDirectory.dir("container/libreoffice-test")
+
+tasks.register<Sync>("prepareLibreOfficeImage") {
+    group = "Odisee"
+    description = "Stage the LibreOffice test image context with Odisee.oxt"
+    dependsOn(":oxt:buildExtension")
+    from("src/test/container/libreoffice")
+    from(rootProject.file("oxt/Odisee/dist/Odisee.oxt"))
+    into(libreOfficeImageDir)
+}
+
 tasks.register<Exec>("buildLibreOfficeImage") {
     group = "Odisee"
-    description = "Build the headless LibreOffice image used by libreOfficeTest"
-    workingDir(file("src/test/container/libreoffice"))
+    description = "Build the headless LibreOffice image used by libreOfficeTest. The image holds Odisee.oxt."
+    dependsOn("prepareLibreOfficeImage")
+    workingDir(libreOfficeImageDir)
     commandLine(podmanExecutable, "build", "-t", "odisee-libreoffice-test:local", ".")
 }
 
