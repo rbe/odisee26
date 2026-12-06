@@ -175,7 +175,17 @@ include .claude/skills/r-jvm/jvm.mk
 export CLIENT_ID
 export CLIENT_SECRET
 
-.PHONY: ensure-podman gradle-image stack user token test-office test-minio test-java pull rm clean-images
+# make test-php checks the syntax of each PHP file of clients/client-php and runs
+# clients/client-php/src/test/JsonRequestTest.php. PHP runs in Podman without a network.
+# With TOOLS=host, php of the host runs. make test runs this target.
+PHP_IMAGE ?= docker.io/library/php:8.3-cli-alpine
+ifeq ($(value TOOLS),host)
+PHP_RUN =
+else
+PHP_RUN = podman run --rm --network none -v "$(CURDIR)":/work:Z -w /work $(PHP_IMAGE)
+endif
+
+.PHONY: ensure-podman gradle-image stack user token test-office test-minio test-java test-php pull rm clean-images
 
 gradle-image: ## Build the Gradle toolchain image from gradle/Containerfile, once
 ifeq ($(value TOOLS),host)
@@ -207,6 +217,10 @@ ensure-podman:
 
 test-java: ## Match CI: Java client office proof. Starts its own containers, not the compose stack
 	@$(call SDLC_LOG,test-java,_test-java)
+
+test-php: ## PHP client. Check the syntax of each PHP file and run JsonRequestTest.php
+	@set -eu; \
+	$(PHP_RUN) sh -c 'set -eu; for f in $$(find clients/client-php -name "*.php"); do php -l "$$f" >/dev/null; done; php clients/client-php/src/test/JsonRequestTest.php'
 
 test-office: ## LibreOffice tests 1-3. Starts its own container, not the compose stack
 	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
@@ -286,6 +300,7 @@ _test:
 	@set -eu; \
 	$(THIS_MAKE) --no-print-directory gradle-image; \
 	$(GRADLE) :webservice:test :clients:client-java:test :oxt:test :webservice:integrationTest :test jacocoTestReport; \
+	$(THIS_MAKE) --no-print-directory test-php; \
 	printf '# test\n\nJUnit XML is under each project build/test-results. Coverage is in build/reports/jacoco.\n' > build/summaries/test.md
 
 _test-java:
