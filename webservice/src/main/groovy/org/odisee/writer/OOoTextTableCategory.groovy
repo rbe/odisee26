@@ -13,6 +13,7 @@ package org.odisee.writer
 
 import com.sun.star.beans.XPropertySet
 import com.sun.star.container.NoSuchElementException
+import com.sun.star.container.XNamed
 import com.sun.star.lang.XComponent
 import com.sun.star.table.XCell
 import com.sun.star.table.XCellRange
@@ -265,6 +266,19 @@ class OOoTextTableCategory {
                 // TODO Honor startRow, startColumn
                 // textTable.setTextTableCellContent(m.row + startRow, m.column + startColumn, v)
             }
+        }
+    }
+
+    /**
+     * Get information about a table.
+     */
+    static Map getInfo(XTextTable textTable) {
+        use(UnoCategory) {
+            XNamed xNamed = (XNamed) textTable.uno(XNamed)
+            [
+                    name     : xNamed.name,
+                    cellNames: textTable.cellNames //getCellNames()
+            ]
         }
     }
 
