@@ -129,14 +129,18 @@ tasks.register<Exec>("startLibreOffice") {
             -p 127.0.0.1:2002:2002 \
             -v "${'$'}home:${'$'}home" \
             odisee-libreoffice-test:local
+        # Podman accepts a connection on the published port before soffice listens.
+        # So ask inside the container first, then ask the published port.
         for i in ${'$'}(seq 1 90); do
-            if python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",2002),2); s.close()' 2>/dev/null \
-                || nc -z 127.0.0.1 2002 2>/dev/null; then
+            if $podmanBin exec odisee-lo-test bash -c 'exec 3<>/dev/tcp/127.0.0.1/2002' 2>/dev/null \
+                && { python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",2002),2); s.close()' 2>/dev/null \
+                    || nc -z 127.0.0.1 2002 2>/dev/null; }; then
                 exit 0
             fi
             sleep 1
         done
         echo 'LibreOffice did not open port 2002' >&2
+        $podmanBin ps -a --filter name=odisee-lo-test >&2 || true
         $podmanBin logs odisee-lo-test >&2 || true
         exit 1
         """.trimIndent(),

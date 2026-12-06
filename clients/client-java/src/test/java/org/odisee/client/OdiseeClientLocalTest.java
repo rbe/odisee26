@@ -87,6 +87,9 @@ public class OdiseeClientLocalTest {
             Path.of(System.getProperty("java.home"), "bin", "java").toString(),
             "-Xmx768m",
             "-Dspring.output.ansi.enabled=never",
+            // LibreOffice runs in a container. A UNO connect through the published port can take
+            // longer than the 500 ms that the server allows a local soffice.
+            "-Dodisee.uno.recover.deadline.ms=10000",
             "-jar",
             jar.toString(),
             "--server.port=" + httpPort);
