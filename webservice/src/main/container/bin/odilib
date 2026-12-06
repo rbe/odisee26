@@ -236,38 +236,14 @@ _acceptopt() {
 #
 find_installation() {
     FOUND_HOME=
-    case ${ODISEE_OS} in
-        Darwin)
-            for i in /Applications/LibreOffice.app /Applications/OpenOffice.org.app
-            do
-                if [ -d "${i}" -a -d "${i}/Contents" -a -d "${i}/Contents/program" ]
-                then
-                    FOUND_HOME="${i}"
-                    break
-                fi
-            done
-        ;;
-        FreeBSD)
-            for i in /usr/local/lib/libreoffice /usr/local/lib/openoffice
-            do
-                if [ -d "${i}" -a -d "${i}/program" ]
-                then
-                    FOUND_HOME="${i}"
-                    break
-                fi
-            done
-        ;;
-        SunOS | Linux)
-            for i in ${ODISEE_LO_SEARCH_PATHS:-/usr/lib/libreoffice /usr/lib64/libreoffice /usr/local/lib/libreoffice /opt/libreoffice /opt/openoffice.org3}
-            do
-                if [ -d "${i}" -a -d "${i}/program" ]
-                then
-                    FOUND_HOME="${i}"
-                    break
-                fi
-            done
-        ;;
-    esac
+    for i in ${ODISEE_LO_SEARCH_PATHS:-/usr/lib/libreoffice /usr/lib64/libreoffice /usr/local/lib/libreoffice /opt/libreoffice}
+    do
+        if [ -d "${i}" -a -d "${i}/program" ]
+        then
+            FOUND_HOME="${i}"
+            break
+        fi
+    done
 }
 
 #
@@ -324,17 +300,7 @@ get_free_port() {
 #
 get_pid_by_port() {
     local port=$1
-    case "${ODISEE_OS}" in
-        Linux|FreeBSD)
-            echo $(ps axww | grep soffice.bin | grep -v grep | grep "port=${port}" | awk '{print $1}')
-        ;;
-        Darwin)
-            echo $(ps axww | grep soffice | grep -v grep | grep "port=${port}" | awk '{print $1}')
-        ;;
-        Solaris)
-            echo $(ps -ef | grep soffice.bin | grep -v grep | grep "port=${port}" | awk '{print $2}')
-        ;;
-    esac
+    echo $(ps axww | grep soffice.bin | grep -v grep | grep "port=${port}" | awk '{print $1}')
 }
 
 #
@@ -477,33 +443,8 @@ get_inst_status() {
     local inst=$1
     get_inst_cfg ${inst}
     # TCP/IP sockets, connections
-    case "${ODISEE_OS}" in
-        Darwin)
-            # IntelliJ's Gradle PATH is /usr/bin:/bin. macOS netstat is /usr/sbin/netstat.
-            # -f inet is IPv4 only. Java's loopback on macOS is often ::1, which is tcp6.
-            local ns raw
-            ns=$(command -v netstat 2>/dev/null || true)
-            if [ -z "${ns}" ] && [ -x /usr/sbin/netstat ]
-            then
-                ns=/usr/sbin/netstat
-            fi
-            raw=$("${ns}" -an -p tcp 2>/dev/null || true)
-            INSTSTAT[numlist]=$(printf '%s\n' "${raw}" | grep -E "[^0-9]${INSTCFG[port]}([^0-9]|$)" | grep LIST || true)
-            INSTSTAT[numconn]=$(printf '%s\n' "${raw}" | grep -E "[^0-9]${INSTCFG[port]}([^0-9]|$)" | grep EST || true)
-        ;;
-        FreeBSD)
-            INSTSTAT[numlist]=$(sockstat -46l -p ${INSTCFG[port]} | grep -v USER)
-            INSTSTAT[numconn]=$(sockstat -46c -p ${INSTCFG[port]} | grep -v USER)
-        ;;
-        Linux)
-            INSTSTAT[numlist]=$(proc_tcp_matches "$(printf '%04X' "${INSTCFG[port]}")" 0A)
-            INSTSTAT[numconn]=$(proc_tcp_matches "$(printf '%04X' "${INSTCFG[port]}")" 01)
-        ;;
-        *)
-            INSTSTAT[numlist]=$(netstat -46lnt | grep ${INSTCFG[port]} | grep LIST)
-            INSTSTAT[numconn]=$(netstat -46lnt | grep ${INSTCFG[port]} | grep EST)
-        ;;
-    esac
+    INSTSTAT[numlist]=$(proc_tcp_matches "$(printf '%04X' "${INSTCFG[port]}")" 0A)
+    INSTSTAT[numconn]=$(proc_tcp_matches "$(printf '%04X' "${INSTCFG[port]}")" 01)
     if [ -n "${INSTSTAT[numlist]}" ]
     then
         INSTSTAT[numlist]=$(printf '%s\n' "${INSTSTAT[numlist]}" | wc -l | tr -d ' ')
@@ -540,17 +481,8 @@ setup_inst() {
     local inst=$1
     #
     get_inst_cfg ${inst}
-    # MacOS X: Don't use program link: http://www.openoffice.org/issues/show_bug.cgi?id=101203
-    case "${ODISEE_OS}" in
-        Darwin)
-            OOO_HOME="${INSTCFG[home]}/Contents"
-            OOO_PROGRAM="${OOO_HOME}/MacOS"
-        ;;
-        *)
-            OOO_HOME="${INSTCFG[home]}"
-            OOO_PROGRAM="${OOO_HOME}/program"
-        ;;
-    esac
+    OOO_HOME="${INSTCFG[home]}"
+    OOO_PROGRAM="${OOO_HOME}/program"
     OOO_UNOPKG=${OOO_PROGRAM}/unopkg
     # TODO Still needed?
     ####OOOJ=${OOO_HOME}/basis-link/ure-link/share/java
@@ -740,7 +672,6 @@ start_instance() {
         local opts
         for o in ${INSTCFG[options]}
         do
-            # OpenOffice upto 3.4 opts="${opts} -${o}"
             opts="${opts} --${o}" # LibreOffice
         done
         opts=${opts:1}
@@ -754,18 +685,10 @@ start_instance() {
         then
             mkdir -p ${INSTCFG[data]}
         fi
-        case ${ODISEE_OS} in
-            Darwin)
-                cd ${INSTCFG[home]}/Contents/MacOS # 1>/dev/null 2>&1
-            ;;
-            *)
-                cd ${INSTCFG[home]}/program # 1>/dev/null 2>&1
-            ;;
-        esac
+        cd ${INSTCFG[home]}/program # 1>/dev/null 2>&1
         bin=soffice
         if [ -x ${bin} ]
         then
-            # OpenOffice upto 3.4 ./${bin} -env:UserInstallation="file:///${INSTCFG[data]}" -accept="${sock}" ${opts} &
             # LibreOffice
             ./${bin} -env:UserInstallation="file:///${INSTCFG[data]}" --accept="${sock}" ${opts} &
         else

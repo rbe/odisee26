@@ -34,7 +34,7 @@ public final class OfficeProcess {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(OfficeProcess.class);
 
-  private static final String OFFICE_PROGRAM_PATH = "/Applications/LibreOffice.app/Contents/MacOS";
+  private static final String OFFICE_PROGRAM_PATH = "/usr/lib/libreoffice/program";
 
   private static void pipe(final InputStream in, final PrintStream out, final String prefix) {
     new Thread("Pipe: " + prefix) {
@@ -69,8 +69,7 @@ public final class OfficeProcess {
   @SuppressWarnings("java:S106")
   public Process startOfficeProcess(final InetSocketAddress socketAddress)
       throws OdiseeServerException {
-    final String sOffice =
-        System.getProperty("os.name").startsWith("Windows") ? "soffice.exe" : "soffice";
+    final String sOffice = "soffice";
     File officeExecutable;
     try {
       final URL[] oooExecFolderURL = new URL[] {new File(OFFICE_PROGRAM_PATH).toURI().toURL()};
@@ -113,8 +112,7 @@ public final class OfficeProcess {
     options.addAll(getHeadlessRunOptions());
     final int arguments = options.size() + 1;
     final String[] cmd = new String[arguments];
-    final String prefix = System.getProperty("os.name").startsWith("Windows") ? "" : "./soffice";
-    cmd[0] = prefix + officeExecutable.getName();
+    cmd[0] = "./" + officeExecutable.getName();
     for (int i = 0; i < options.size(); i++) {
       cmd[i + 1] = options.get(i);
     }

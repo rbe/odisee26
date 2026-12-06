@@ -17,10 +17,7 @@ import org.odisee.ooo.connection.OdiseeServerException;
 
 public class JvmHelper {
 
-  /** Name of operating system. */
-  public static final String OS_NAME = System.getProperty("os.name");
-
-  private static final String[] TMP_DIR_NAMES = {"TMP", "TMPDIR", "TEMP"};
+  private static final String[] TMP_DIR_NAMES = {"TMPDIR", "TMP"};
 
   private JvmHelper() {
     throw new AssertionError();
@@ -31,7 +28,7 @@ public class JvmHelper {
     if (null == path) {
       throw new ClassNotFoundException(String.format("Could not find class %s", clazz));
     }
-    return Paths.get(path.substring(1));
+    return Paths.get(path);
   }
 
   public static Path findArchiveOfClass(String clazz) throws ClassNotFoundException {
@@ -56,7 +53,7 @@ public class JvmHelper {
     if (null == odiseeTmp) {
       throw new OdiseeServerException("Cannot find temporary directory, please set ODISEE_TMP");
     }
-    String odiseeTmpWithSlash = odiseeTmp.replace('\\', '/');
+    String odiseeTmpWithSlash = odiseeTmp;
     if (odiseeTmpWithSlash.endsWith("/")) {
       odiseeTmpWithSlash = odiseeTmpWithSlash.substring(0, odiseeTmpWithSlash.length() - 1);
     }
