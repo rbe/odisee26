@@ -46,8 +46,8 @@ import org.junit.Test;
 /**
  * The Hallo request through {@link OdiseeClient} against a local server. LibreOffice is the
  * container started by {@code :webservice:startLibreOffice}. Plain and gzip bodies both run here.
- * Two request files of {@code var/request} run with the templates of {@code var/template}.
- * This class is not part of the default test task.
+ * Two request files of {@code var/request} run with the templates of {@code var/template}. This
+ * class is not part of the default test task.
  */
 public class OdiseeClientLocalTest {
 
