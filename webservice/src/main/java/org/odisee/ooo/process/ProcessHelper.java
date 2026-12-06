@@ -16,8 +16,6 @@ import java.util.List;
 
 public final class ProcessHelper {
 
-  private static final String OS_NAME = System.getProperty("os.name");
-
   private ProcessHelper() {
     throw new AssertionError();
   }
@@ -25,8 +23,7 @@ public final class ProcessHelper {
   public static String[] convert(final Path executable, final List<String> options) {
     final int arguments = options.size() + 1;
     final String[] cmd = new String[arguments];
-    final String prefix = OS_NAME.startsWith("Windows") ? "" : "./";
-    cmd[0] = String.format("%s%s", prefix, executable.getFileName());
+    cmd[0] = String.format("./%s", executable.getFileName());
     for (int i = 0; i < options.size(); i++) {
       cmd[i + 1] = options.get(i);
     }
