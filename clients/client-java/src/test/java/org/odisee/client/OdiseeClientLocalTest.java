@@ -174,6 +174,22 @@ public class OdiseeClientLocalTest {
   }
 
   @Test
+  public void multipleRequestsFileReturnsTheDocumentOfTheLastRequest() throws Exception {
+    final byte[] pdf = postRequest(clientRequestFile("test_HalloOdisee_multiple_pdf.xml"));
+
+    final String text = pdfText(pdf);
+    assertTrue(text, text.contains("Hallo Odisee 3"));
+    assertFalse(text, text.contains("Hallo Odisee 1"));
+  }
+
+  @Test
+  public void multipleMergeRequestsFileIsAcceptedAndReturnsTheLastRequest() throws Exception {
+    final byte[] pdf = postRequest(clientRequestFile("test_HalloOdisee_multiple_merge_pdf.xml"));
+
+    assertPdfContains(pdf, "Hallo Odisee 3");
+  }
+
+  @Test
   public void noCredentialsIs401AndWritesNoPdf() throws Exception {
     final Path output = home.resolve("var/user").resolve(USER).resolve("output");
     final Set<String> before = filesUnder(output);
@@ -199,7 +215,15 @@ public class OdiseeClientLocalTest {
   }
 
   private static byte[] postRequestFile(final String name) throws Exception {
-    final Path file = containerVar().resolve("request").resolve(name);
+    return postRequest(containerVar().resolve("request").resolve(name));
+  }
+
+  /** A sample request of the Java client. The PHP and VB.NET clients hold the same files. */
+  private static Path clientRequestFile(final String name) {
+    return Path.of("src/test/resources").resolve(name);
+  }
+
+  private static byte[] postRequest(final Path file) throws Exception {
     final HttpRequest request =
         HttpRequest.newBuilder(URI.create(generateUrl))
             .header("Authorization", "Bearer " + accessToken)
@@ -279,6 +303,11 @@ public class OdiseeClientLocalTest {
           userRoot.resolve("template").resolve(template),
           StandardCopyOption.REPLACE_EXISTING);
     }
+    Files.createDirectories(userRoot.resolve("work/merge"));
+    Files.copy(
+        containerVar().resolve("merge/AGB.pdf"),
+        userRoot.resolve("work/merge/AGB.pdf"),
+        StandardCopyOption.REPLACE_EXISTING);
     accessToken = sign(issuer);
   }
 
