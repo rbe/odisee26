@@ -180,7 +180,6 @@ jobs:
             webservice/build/test-results
             webservice/build/reports
             clients/client-java/build/test-results
-            clients/client-javafx/build/test-results
             oxt/build/test-results
             clients/client-java/build/java-client-server.log
           if-no-files-found: ignore

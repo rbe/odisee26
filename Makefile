@@ -50,7 +50,7 @@
 #
 # JUnit:
 # make test runs the unit tests. It does not start a container.
-# The Gradle line is ./gradlew :webservice:test :clients:client-java:test :clients:client-javafx:test :oxt:test :webservice:integrationTest :test
+# The Gradle line is ./gradlew :webservice:test :clients:client-java:test :oxt:test :webservice:integrationTest :test
 # make test-office runs :webservice:libreOfficeTest.
 # make test-minio runs :webservice:minioTest.
 # make test-java runs :clients:client-java:javaClientOfficeTest.
@@ -146,7 +146,7 @@ COVERAGE_CMD = set -eu; \
 TEST_CHANGED_CMD = chosen=$$($(PYTHON) .claude/skills/r-project-report/scripts/changed_tests.py --print) || exit 1; \
 	chosen=$$(printf '%s' "$$chosen" | tr '\n' ' '); \
 	if [ -z "$$chosen" ]; then printf '%s\n' "test-changed: no test covers the changed files. make test runs the full suite."; \
-	else printf 'test-changed: %s\n' "$$chosen"; $(THIS_MAKE) --no-print-directory gradle-image; args=""; for name in $$chosen; do args="$$args --tests $$name"; done; $(GRADLE) :webservice:test :clients:client-java:test :clients:client-javafx:test :oxt:test $$args; fi
+	else printf 'test-changed: %s\n' "$$chosen"; $(THIS_MAKE) --no-print-directory gradle-image; args=""; for name in $$chosen; do args="$$args --tests $$name"; done; $(GRADLE) :webservice:test :clients:client-java:test :oxt:test $$args; fi
 # login comes from the contract: podman login ghcr.io with REGISTRY_USER and REGISTRY_TOKEN.
 PUBLISH_IMAGE = 1
 # The image is built from a context that holds the tested JAR. container.mk
@@ -267,7 +267,7 @@ _setup:
 	@set -eu; \
 	$(THIS_MAKE) --no-print-directory gradle-image; \
 	$(GRADLE) --version; \
-	$(GRADLE) :dependencies :webservice:dependencies :clients:client-java:dependencies :clients:client-javafx:dependencies :documentation:dependencies; \
+	$(GRADLE) :dependencies :webservice:dependencies :clients:client-java:dependencies :documentation:dependencies; \
 	printf '# setup\n\nDependencies resolved into the Gradle cache. JDK 21 in Podman.\n' > build/summaries/setup.md
 
 _build:
@@ -286,7 +286,7 @@ _build:
 _test:
 	@set -eu; \
 	$(THIS_MAKE) --no-print-directory gradle-image; \
-	$(GRADLE) :webservice:test :clients:client-java:test :clients:client-javafx:test :oxt:test :webservice:integrationTest :test jacocoTestReport; \
+	$(GRADLE) :webservice:test :clients:client-java:test :oxt:test :webservice:integrationTest :test jacocoTestReport; \
 	printf '# test\n\nJUnit XML is under each project build/test-results. Coverage is in build/reports/jacoco.\n' > build/summaries/test.md
 
 _test-java:
