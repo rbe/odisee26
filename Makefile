@@ -166,8 +166,9 @@ IMAGE_BUILD_ARGS = --layers --build-arg projectVersion=$${version:-LocalBuild}
 # repository name, so the GitHub repository is set here.
 NAME ?= press
 GH_REPO ?= $(PACKAGE)
-# integration runs test-java, which starts containers. With TOOLS=host,
-# make gates skips it, and CI runs it.
+# The integration tests start their own containers with Testcontainers.
+# With TOOLS=host, make gates skips integration and records the skip.
+# CI runs it.
 CONTAINER_GATES = integration
 
 include .claude/skills/r-github-pipeline/sdlc.mk
