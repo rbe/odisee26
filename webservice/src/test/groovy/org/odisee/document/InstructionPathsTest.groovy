@@ -3,6 +3,7 @@ package org.odisee.document
 // id: ADR-0001
 // id: ADR-0002
 
+import com.sun.star.beans.XPropertySet
 import com.sun.star.lang.XComponent
 import com.sun.star.text.XTextCursor
 import com.sun.star.text.XTextGraphicObjectsSupplier
@@ -201,12 +202,19 @@ class InstructionPathsTest extends GroovyTestCase {
         withOpenTemplate('HelloOdisee.ott') { XComponent component ->
             List before = graphicNames(component)
 
-            def inserted = OOoBookmarkCategory.insertGraphicAtBookmark(component, 'OdiseeLogo', logo.toFile())
+            OOoBookmarkCategory.insertGraphicAtBookmark(component, 'OdiseeLogo', logo.toFile())
 
             List after = graphicNames(component)
-            assertEquals("macro returned ${inserted}, graphics before ${before}, after ${after}".toString(),
-                    before.size() + 1, after.size())
+            assertEquals("graphics before ${before}, after ${after}".toString(), before.size() + 1, after.size())
+            assertTrue('the new graphic has a width', graphicWidth(component, (after - before)[0] as String) > 0)
         }
+    }
+
+    private static int graphicWidth(XComponent component, String name) {
+        use(UnoCategory) {
+            def graphic = component.uno(XTextGraphicObjectsSupplier).graphicObjects.getByName(name)
+            graphic.uno(XPropertySet).getPropertyValue('Width')
+        } as int
     }
 
     private static List graphicNames(XComponent component) {

@@ -16,7 +16,7 @@ proposals: []
 
 ## Develop
 
-New class `InstructionPathsTest` sends one request for `texttable`, `bookmark`, `image`, `macro`, `autotext`, and `merge-with` with the delivered templates, and calls `getTextCursor`, `getInfo`, and `insertGraphicAtBookmark` on an open document. `PostProcessServiceTest` calls `processActions`. `OOoFieldCategoryTest` calls `toFqsen`. `make integration` now runs `test-java` and `test-office`, so CI runs `GenerationBasisTest` and the new class. The LibreOffice test image installs `Odisee.oxt`, and one test calls a macro of the Odisee Basic library. `insertGraphicAtBookmark` now calls `WriterGraphic.insertGraphicAtBookmark` and passes the document.
+New class `InstructionPathsTest` sends one request for `texttable`, `bookmark`, `image`, `macro`, `autotext`, and `merge-with` with the delivered templates, and calls `getTextCursor`, `getInfo`, and `insertGraphicAtBookmark` on an open document. `PostProcessServiceTest` calls `processActions`. `OOoFieldCategoryTest` calls `toFqsen`. `make integration` now runs `test-java` and `test-office`, so CI runs `GenerationBasisTest` and the new class. The LibreOffice test image installs `Odisee.oxt`, and one test calls a macro of the Odisee Basic library. `insertGraphicAtBookmark` now delegates to `OOoImageCategory.insertImageAtBookmark`.
 
 ## Review
 
