@@ -4,7 +4,7 @@ title: Test the instruction and post-process code paths against LibreOffice
 status: closed
 adrs: [ADR-0002]
 skills: [r-develop, r-review, r-jvm, r-project-setup]
-roadmap: [W-23]
+roadmap: [W-25]
 proposals: []
 ---
 
@@ -12,7 +12,7 @@ proposals: []
 
 ## Plan
 
-`r-plan` was not invoked: the owner asked on 2026-12-06 for tests that show which code paths a request reaches (W-23).
+`r-plan` was not invoked: the owner asked on 2026-12-06 for tests that show which code paths a request reaches (W-25).
 
 ## Develop
 
