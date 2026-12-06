@@ -99,6 +99,14 @@ class PostProcessService {
         arg.document << mergedDocument
     }
 
+    void processActions(Map arg, actions) {
+        use(DOMCategory) {
+            actions.each { action ->
+                dispatchAction(arg, action)
+            }
+        }
+    }
+
     void postProcessRequest(Map arg) {
         use(DOMCategory) {
             def postProcess = arg.xml.request[arg.activeIndex].'post-process'
