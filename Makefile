@@ -68,8 +68,8 @@
 # podman compose down. A missing container is success. The compose volumes stay.
 # make clean-images runs ./gradlew :webservice:cleanOdiseeImages.
 # That removes the containers first, then the images those commands built or pulled:
-# odisee-libreoffice-test:local, alpine/minio:RELEASE.2025-10-15T17-29-55Z,
-# quay.io/keycloak/keycloak:26.8.0, and the service image startStack builds
+# odisee-libreoffice-test:local, the MinIO image and the Keycloak image that
+# compose.yaml names, and the service image startStack builds
 # (odisee/odisee and odisee/webservice at the project version).
 # A missing image is success. Other images on the machine stay.
 #
@@ -146,7 +146,7 @@ TEST_CHANGED_CMD = chosen=$$($(PYTHON) .claude/skills/r-project-report/scripts/c
 	else printf 'test-changed: %s\n' "$$chosen"; $(THIS_MAKE) --no-print-directory gradle-image; args=""; for name in $$chosen; do args="$$args --tests $$name"; done; $(GRADLE) :webservice:test :clients:client-java:test :oxt:test $$args; fi
 # login comes from the contract: podman login ghcr.io with REGISTRY_USER and REGISTRY_TOKEN.
 PUBLISH_IMAGE = 1
-# The image is built from a context that holds the tested JAR. container.mk
+# The image is built from a context that holds the tested JAR and Odisee.oxt. container.mk
 # builds it for one platform in the build job and for PLATFORMS when it publishes.
 # The Containerfile is copied into the context, so CONTAINERFILE names that copy.
 IMAGE_CONTEXT = build/image-context
@@ -157,7 +157,9 @@ IMAGE_PREPARE = rm -rf build/image-context; \
 	rm -rf build/image-context/var; \
 	cp .containerignore build/image-context/.containerignore; \
 	test -f build/dist/application.jar; \
-	cp build/dist/application.jar build/image-context/webservice.jar
+	cp build/dist/application.jar build/image-context/webservice.jar; \
+	test -f build/dist/Odisee.oxt; \
+	cp build/dist/Odisee.oxt build/image-context/Odisee.oxt
 IMAGE_BUILD_ARGS = --layers --build-arg projectVersion=$${version:-LocalBuild}
 # NAME is the Keycloak user of `make user`. sdlc.mk would default it to the
 # repository name, so the GitHub repository is set here.
@@ -294,7 +296,9 @@ _build:
 	zips=$$(ls build/distributions/odisee-*-linux-x86_64.zip 2>/dev/null || true); \
 	test "$$(printf '%s\n' "$$zips" | grep -c .)" -eq 1; \
 	cp "$$zips" build/dist/odisee-linux-x86_64.zip; \
-	printf '# build\n\nZip build/dist/odisee-linux-x86_64.zip\nJAR build/dist/application.jar\n' > build/summaries/build.md
+	test -f oxt/Odisee/dist/Odisee.oxt; \
+	cp oxt/Odisee/dist/Odisee.oxt build/dist/Odisee.oxt; \
+	printf '# build\n\nZip build/dist/odisee-linux-x86_64.zip\nJAR build/dist/application.jar\nExtension build/dist/Odisee.oxt\n' > build/summaries/build.md
 
 _test:
 	@set -eu; \

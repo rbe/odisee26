@@ -189,6 +189,10 @@ tasks.register<Zip>("packageDistribution") {
     }
     from("LICENSE")
     from("LICENSE-Apache2.0")
+    // The license texts of Odisee and of the products it ships with.
+    into("licenses") {
+        from("documentation/src/docs/asciidoc/LICENSE")
+    }
     from("README.md")
 }
 

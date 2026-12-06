@@ -18,7 +18,7 @@ services:
       - odisee-backend
       - odisee-outside
 
-  # MinIO community release RELEASE.2025-10-15T17-29-55Z.
+  # MinIO community release. webservice/build.gradle.kts reads this tag and the Keycloak tag.
   # Upstream minio/minio is not published for an anonymous pull.
   # The image user cannot write a new volume, so this service starts as root.
   # The process is `minio server /data`. It does not expire or delete objects.

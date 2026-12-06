@@ -147,7 +147,19 @@ tasks.register<Exec>("startLibreOffice") {
     )
 }
 
-val minioImage = "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z"
+// compose.yaml is the one place that names the MinIO and the Keycloak image.
+fun composeImage(service: String): String {
+    val lines = file("src/main/container/compose.yaml").readLines()
+    val start = lines.indexOf("  $service:")
+    require(start >= 0) { "compose.yaml has no service $service" }
+    return lines.drop(start + 1)
+        .takeWhile { it.startsWith("    ") || it.isBlank() }
+        .first { it.trim().startsWith("image:") }
+        .substringAfter("image:")
+        .trim()
+}
+
+val minioImage = composeImage("minio")
 
 tasks.register<Exec>("startMinio") {
     group = "Odisee"
@@ -203,7 +215,7 @@ tasks.register<Test>("minioTest") {
 }
 
 // Same tag as src/main/container/compose.yaml.
-val keycloakImage = "quay.io/keycloak/keycloak:26.8.0"
+val keycloakImage = composeImage("keycloak")
 
 tasks.register<Test>("libreOfficeTest") {
     group = "Odisee"
@@ -227,8 +239,8 @@ val imageBuildDir = layout.buildDirectory.dir("container/odisee")
 
 tasks.register<Copy>("prepareOdiseeImage") {
     group = "Odisee"
-    description = "Stage the service image context"
-    dependsOn(tasks.named("bootJar"))
+    description = "Stage the service image context with the JAR and Odisee.oxt"
+    dependsOn(tasks.named("bootJar"), ":oxt:buildExtension")
     doFirst {
         imageBuildDir.get().asFile.resolve("var").deleteRecursively()
     }
@@ -236,6 +248,7 @@ tasks.register<Copy>("prepareOdiseeImage") {
         exclude("var/**")
     }
     from(tasks.named("bootJar"))
+    from(rootProject.file("oxt/Odisee/dist/Odisee.oxt"))
     into(imageBuildDir)
 }
 
