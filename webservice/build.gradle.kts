@@ -77,6 +77,7 @@ tasks.named<Test>("test") {
     systemProperty("ODISEE_HOME", odiseeTestHome.get().asFile.absolutePath)
     // Talks to LibreOffice. Run it with libreOfficeTest.
     exclude("**/GenerationBasisTest.class")
+    exclude("**/InstructionPathsTest.class")
     // Talks to MinIO. Run it with minioTest.
     exclude("**/MinioStoreTest.class")
     doFirst {
@@ -190,13 +191,15 @@ val keycloakImage = "quay.io/keycloak/keycloak:26.8.0"
 
 tasks.register<Test>("libreOfficeTest") {
     group = "Odisee"
-    description = "Tests 1-3 against LibreOffice in Podman"
+    description = "Tests 1-3 and one request per instruction against LibreOffice in Podman"
     dependsOn("startLibreOffice", "testClasses")
     val testSourceSet = sourceSets.getByName("test")
     testClassesDirs = testSourceSet.output.classesDirs
     classpath = testSourceSet.runtimeClasspath
     include("**/GenerationBasisTest.class")
+    include("**/InstructionPathsTest.class")
     systemProperty("ODISEE_HOME", odiseeTestHome.get().asFile.absolutePath)
+    systemProperty("odisee.containerVar", file("src/main/container/var").absolutePath)
     systemProperty("odisee.libreoffice.port", "2002")
 }
 

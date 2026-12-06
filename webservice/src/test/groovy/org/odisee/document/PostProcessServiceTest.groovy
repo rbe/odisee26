@@ -154,6 +154,52 @@ class PostProcessServiceTest extends GroovyTestCase {
         }
     }
 
+    void testProcessActionsRunsEachActionOfAList() {
+        Path tempRoot = Files.createTempDirectory('odisee-actions')
+        Path userWork = TenantPaths.workDir('actionsuser')
+        try {
+            Files.createDirectories(userWork)
+            Path generatedPdf = tempRoot.resolve('generated.pdf')
+            writeSinglePagePdf(generatedPdf)
+            writeSinglePagePdf(userWork.resolve('appendix.pdf'))
+            PostProcessService realService = new PostProcessService(
+                    pdfService: new PdfService(),
+                    storageService: new StorageService()
+            )
+            def action = DOMBuilder.parse(new StringReader(
+                    '<action type="merge-with"><result-placeholder/><input filename="appendix.pdf"/></action>'
+            )).documentElement
+            Map arg = [
+                    result   : [output: [generatedPdf.toString()]],
+                    document : [],
+                    principal: [getName: { 'actionsuser' }] as java.security.Principal
+            ]
+
+            realService.processActions(arg, [action])
+
+            assertEquals(1, arg.document.size())
+            PDDocument loaded = Loader.loadPDF((byte[]) arg.document[0].bytes)
+            try {
+                assertEquals(2, loaded.numberOfPages)
+            } finally {
+                loaded.close()
+            }
+        } finally {
+            tempRoot.toFile().deleteDir()
+            TenantPaths.userRoot('actionsuser').toFile().deleteDir()
+        }
+    }
+
+    void testProcessActionsRejectsAnUnknownAction() {
+        def action = DOMBuilder.parse(new StringReader('<action type="delete-everything"/>')).documentElement
+        try {
+            service.processActions([:], [action])
+            fail('unknown action')
+        } catch (OdiseeException e) {
+            assertEquals(OdiseeException.BAD_REQUEST, e.httpStatus)
+        }
+    }
+
     private OdiseeException runAction(String actionXml, Map result = null) {
         def document = DOMBuilder.parse(new StringReader("""
             <odisee><request><post-process>${actionXml}</post-process></request></odisee>
