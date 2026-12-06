@@ -217,6 +217,10 @@ tasks.register<Test>("libreOfficeTest") {
     systemProperty("ODISEE_HOME", odiseeTestHome.get().asFile.absolutePath)
     systemProperty("odisee.containerVar", file("src/main/container/var").absolutePath)
     systemProperty("odisee.libreoffice.port", "2002")
+    // A failed test prints its message, so the CI log states the reason.
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }
 
 val imageBuildDir = layout.buildDirectory.dir("container/odisee")

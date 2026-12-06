@@ -199,18 +199,20 @@ class InstructionPathsTest extends GroovyTestCase {
         Path logo = templates.resolve('Odisee_Logo.png')
         Files.copy(containerVar().resolve('image/Odisee_Logo.png'), logo, StandardCopyOption.REPLACE_EXISTING)
         withOpenTemplate('HelloOdisee.ott') { XComponent component ->
-            int before = graphicCount(component)
+            List before = graphicNames(component)
 
-            OOoBookmarkCategory.insertGraphicAtBookmark(component, 'OdiseeLogo', logo.toFile())
+            def inserted = OOoBookmarkCategory.insertGraphicAtBookmark(component, 'OdiseeLogo', logo.toFile())
 
-            assertEquals(before + 1, graphicCount(component))
+            List after = graphicNames(component)
+            assertEquals("macro returned ${inserted}, graphics before ${before}, after ${after}".toString(),
+                    before.size() + 1, after.size())
         }
     }
 
-    private static int graphicCount(XComponent component) {
+    private static List graphicNames(XComponent component) {
         use(UnoCategory) {
-            component.uno(XTextGraphicObjectsSupplier).graphicObjects.elementNames.length
-        } as int
+            component.uno(XTextGraphicObjectsSupplier).graphicObjects.elementNames as List
+        } as List
     }
 
     private void withOpenTemplate(String name, Closure body) {
