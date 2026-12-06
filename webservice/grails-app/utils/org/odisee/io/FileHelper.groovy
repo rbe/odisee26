@@ -58,20 +58,6 @@ final class FileHelper {
         decomposeFilename(file?.fileName?.toString())
     }
 
-    /**
-     * Check if two file have the same format/extension or not.
-     * @param file1 Left/first file for check.
-     * @param file2 Right/second file for check.
-     * @return boolean
-     */
-    public static boolean isDifferentFileFormat(Path file1, Path file2) {
-        // Decompose both filenames
-        Map<String, String> decomp1 = decomposeFilename(file1)
-        Map<String, String> decomp2 = decomposeFilename(file2)
-        // Extensions different?
-        decomp1.ext.toLowerCase() != decomp2.ext.toLowerCase()
-    }
-
     public static byte[] fromFile(path) {
         final Path f = path instanceof Path ? path : Paths.get(path)
         if (Files.exists(f) && Files.isReadable(f)) {
@@ -88,11 +74,6 @@ final class FileHelper {
      */
     public static void writeUTF8(final Path file, final String str) {
         Files.write(file, str.getBytes(S_UTF8))
-    }
-
-    public static String getPlainName(String filename) {
-        String[] s = filename.split('\\.')
-        s[0..s.length - 2].join(S_DOT)
     }
 
 }

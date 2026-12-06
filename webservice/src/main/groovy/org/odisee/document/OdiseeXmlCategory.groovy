@@ -54,34 +54,6 @@ import java.util.concurrent.TimeUnit
 class OdiseeXmlCategory {
 
     /**
-     * Highest {@code *_revN.ott} in a directory. Numeric order, so revision 10 outranks 9.
-     */
-    static Path findLatestRevision(Path dir) {
-        Path directory = dir != null && Files.isDirectory(dir) ? dir : dir?.parent
-        if (directory == null || !Files.isDirectory(directory)) {
-            throw new OdiseeException("Cannot find template in directory '${dir}'", OdiseeException.NOT_FOUND)
-        }
-        Path best = null
-        int bestRevision = -1
-        Files.newDirectoryStream(directory, '*_rev*.ott').withCloseable { stream ->
-            stream.each { Path candidate ->
-                def matcher = (candidate.fileName.toString() =~ /_rev(\d+)\.ott$/)
-                if (matcher.find()) {
-                    int revision = Integer.parseInt(matcher.group(1))
-                    if (revision > bestRevision) {
-                        bestRevision = revision
-                        best = candidate
-                    }
-                }
-            }
-        }
-        if (best == null) {
-            throw new OdiseeException("Cannot find a revised template in '${directory}'", OdiseeException.NOT_FOUND)
-        }
-        best
-    }
-
-    /**
      * Find OpenOffice template by revision and return File object.
      * A concrete path and revision were stored on the template element by {@link TemplateService}.
      * {@code LATEST} falls back to {@link TemplateLocator}.

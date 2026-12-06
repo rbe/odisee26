@@ -46,18 +46,6 @@ class OOoFieldCategory {
     }
 
     /**
-     * Get fully qualified setexpression name.
-     */
-    static String toFqsen(String name) {
-        def p = "com.sun.star.text.FieldMaster.SetExpression"
-        if (!name.startsWith(p)) {
-            "${p}.${name}" as String
-        } else {
-            name
-        }
-    }
-
-    /**
      * Get TextFieldSupplier from OpenOffice document.
      */
     static XTextFieldsSupplier textFieldsSupplier(XComponent component) {

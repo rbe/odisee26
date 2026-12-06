@@ -65,12 +65,4 @@ class StorageService {
         }
     }
 
-    Document createDocument(final String documentName, final String odiseeXmlRequest, final byte[] documentData) {
-        final Document document = new Document()
-        document.name = documentName
-        document.odiseeXmlRequest = odiseeXmlRequest
-        document.bytes = documentData
-        document
-    }
-
 }

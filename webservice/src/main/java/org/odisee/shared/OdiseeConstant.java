@@ -19,23 +19,9 @@ public final class OdiseeConstant {
 
   public static final String NATIVE_DOCUMENT_REGEX = ".*\\.od[gpst]";
 
-  public static final String WRITER_EXT_REGEX = ".o\\wt$";
-
-  public static final String REVISION_REGEX = "rev\\d+";
-
-  public static final int THOUSAND = 1000;
-
-  public static final int TIMEOUT_1SEC = 1 * THOUSAND;
-
-  public static final int UNUSABLE_TIMEOUT = 30 * THOUSAND;
-
-  public static final int SPIN_TIMEOUT = 1 * THOUSAND;
-
   public static final int MINUS_ONE = -1;
 
   public static final String S_DOT = ".";
-
-  public static final String S_UNDERSCORE = "_";
 
   public static final String S_UTF8 = "UTF-8";
 
@@ -59,8 +45,6 @@ public final class OdiseeConstant {
 
   public static final String S_ODISEE_VAR = "ODISEE_VAR";
 
-  public static final String S_ODISEE_USER = "ODISEE_USER";
-
   public static final String S_ODISEE_TMP = "ODISEE_TMP";
 
   public static final String S_VAR = "var";
@@ -70,12 +54,6 @@ public final class OdiseeConstant {
   public static final String S_VAR_TMP = "var/tmp";
 
   public static final String S_USER = "user";
-
-  public static final String S_TEMPLATE = "template";
-
-  public static final String S_DOCUMENT = "document";
-
-  public static final String S_PDF = "pdf";
 
   public static final String S_ID = "id";
 

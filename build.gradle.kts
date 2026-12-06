@@ -1,4 +1,3 @@
-import org.apache.tools.ant.taskdefs.condition.Os
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.plugins.quality.Checkstyle
 import org.gradle.api.plugins.quality.CheckstyleExtension
@@ -24,18 +23,6 @@ val odiseeBaseVersion = "2.6.0"
 extra["odiseeBaseVersion"] = odiseeBaseVersion
 val githubRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.trim()?.takeIf { it.isNotEmpty() }
 version = if (githubRunNumber == null) odiseeBaseVersion else "$odiseeBaseVersion-$githubRunNumber"
-
-tasks.register("printVersion") {
-    group = "Odisee"
-    description = "Write the project version to build/odisee-version.txt"
-    val resolved = version.toString()
-    val versionFile = layout.buildDirectory.file("odisee-version.txt")
-    inputs.property("version", resolved)
-    outputs.file(versionFile)
-    doLast {
-        versionFile.get().asFile.writeText(resolved)
-    }
-}
 
 java {
     toolchain {
@@ -138,19 +125,6 @@ subprojects {
                     include("java/main/**", "groovy/main/**")
                 },
             )
-        }
-    }
-}
-
-tasks.register("osInfo") {
-    group = "Odisee"
-    description = "Show information about the operating system"
-    doLast {
-        if (Os.isFamily(Os.FAMILY_WINDOWS)) {
-            println("*** Windows")
-        }
-        if (Os.isFamily(Os.FAMILY_MAC)) {
-            println("*** macOS")
         }
     }
 }

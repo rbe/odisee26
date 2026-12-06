@@ -48,11 +48,6 @@ class Document {
     long instanceOfRevision
 
     /**
-     * The type.
-     */
-    MimeType mimeType
-
-    /**
      * Original filename.
      */
     String filename
@@ -77,57 +72,12 @@ class Document {
      */
     int size
 
-    def beforeInsert = {
-        check()
-    }
-
-    def beforeUpdate = {
-        throw new IllegalStateException('Updates prohibited')
-    }
-
-    private void check() {
-        if (!name && filename) {
-            name = filename
-        }
-        try {
-            extension = filename?.split("\\.").toList().last() // TODO Throw error when there's no extension?
-        } catch (ignored) {
-            // The name has no extension.
-        }
-        size = bytes.length
-        // Check if it's a template
-        template = false
-        ['template'].each {
-            if (mimeType?.name?.indexOf(it) > -1 || mimeType?.browser?.indexOf(it) > -1) {
-                template = true
-            }
-        }
-    }
-
     def getBytes() {
         bytes
     }
 
     def getSize() {
         size
-    }
-
-    /**
-     * Constraints.
-     */
-    static constraints = {
-        dateCreated(nullable: true, editable: false)
-        lastUpdated(nullable: true, editable: false)
-        name(nullable: true)
-        template(nullable: true)
-        revision(nullable: true, editable: false)
-        instanceOfName(nullable: true, editable: false)
-        instanceOfRevision(nullable: true, editable: false)
-        filename(nullable: true, editable: false)
-        extension(nullable: true, editable: false)
-        mimeType(nullable: true)
-        odiseeXmlRequest(nullable: true, editable: false)
-        //data(nullable: false)
     }
 
 }

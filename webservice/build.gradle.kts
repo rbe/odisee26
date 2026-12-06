@@ -39,7 +39,6 @@ dependencies {
     implementation("org.apache.grails:grails-interceptors")
     implementation("org.apache.grails:grails-web-boot")
     implementation("org.apache.grails:grails-logging")
-    implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-logging")
     implementation("org.springframework.boot:spring-boot-starter-tomcat")
     implementation("org.springframework.boot:spring-boot-starter-security")
@@ -54,8 +53,6 @@ dependencies {
     implementation("org.apache.pdfbox:pdfbox:3.0.8")
     implementation("software.amazon.awssdk:s3:2.55.14")
     implementation("software.amazon.awssdk:url-connection-client:2.55.14")
-
-    runtimeOnly("org.springframework.boot:spring-boot-starter-tomcat")
 
     testImplementation("org.apache.grails:grails-testing-support-web")
     testImplementation("org.apache.groovy:groovy-test")

@@ -28,15 +28,6 @@ class OOoBookmarkCategory {
     }
 
     /**
-     * Insert a graphic at a bookmark.
-     */
-    def static insertGraphicAtBookmark(com.sun.star.lang.XComponent component, String bookmark, java.io.File url) {
-        use(OOoDocumentCategory) {
-            component.executeOdiseeMacro("Graphic.insertGraphicAtBookmarkUsingDispatcher", [bookmark, url] as Object[])
-        }
-    }
-
-    /**
      * Insert some text at a bookmark.
      */
     def static setTextAtBookmark(com.sun.star.lang.XComponent component, String bookmark, String text) {

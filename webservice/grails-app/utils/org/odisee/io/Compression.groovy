@@ -50,10 +50,6 @@ final class Compression {
         }
     }
 
-    public static isCompressedSignature(final byte[] bytes) {
-        return bytes[0] == (byte) 0x1f && bytes[1] == (byte) 0x8b;
-    }
-
     /**
      * Check if InputStream is gzip'ed by looking at the first two bytes (magic number)
      * and if it is, return a GZIPInputStream wrapped stream.
@@ -77,11 +73,6 @@ final class Compression {
         return pushbackInputStream;
     }
 
-    public static InputStream decompress(final byte[] bytes) {
-        final GZIPInputStream stream = new GZIPInputStream(new ByteArrayInputStream(bytes));
-        return stream;
-    }
-
     /**
      * Compress a byte[] using gzip.
      * @param b The byte[] to compress.
@@ -103,15 +94,6 @@ final class Compression {
             final byte[] bytes = targetStream.toByteArray()
             return bytes
         }
-    }
-
-    /**
-     * Convenience method for: {@link #zip(byte [])}
-     * @param str The string to compress using gzip.
-     * @return byte[]
-     */
-    public static byte[] zip(String str) {
-        return zip(str.bytes)
     }
 
     private static byte[] readAtMost(InputStream input, int max, String label) {
