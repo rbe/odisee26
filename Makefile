@@ -50,11 +50,11 @@
 # JUnit:
 # make test runs the unit tests. It does not start a container.
 # The Gradle line is ./gradlew :webservice:test :clients:client-java:test :oxt:test :webservice:integrationTest :test
-# make test-office runs :webservice:libreOfficeTest.
+# make test-office runs :webservice:libreOfficeTest: GenerationBasisTest and InstructionPathsTest.
 # make test-minio runs :webservice:minioTest.
 # make test-java runs :clients:client-java:javaClientOfficeTest.
 # make ci runs setup, build, test, and report. It does not publish and it does not run test-java.
-# The CI job test runs make test, then make test-java, so test-java gates a publish.
+# The CI job test runs make test, then make integration (test-java and test-office), so both gate a publish.
 # The JUnit targets test-office, test-minio, and test-java start their own containers.
 # They do not use the compose stack from make stack.
 #
@@ -128,8 +128,8 @@ TEST_CMD = @$(call SDLC_LOG,test,_test)
 FORMAT_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) spotlessCheck
 FORMAT_FIX_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) spotlessApply
 LINT_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) checkstyleMain checkstyleTest checkstyleIntegrationTest codenarcMain codenarcTest codenarcIntegrationTest
-# The one integration entry. It starts its own containers through the Podman socket.
-INTEGRATION_CMD = @$(THIS_MAKE) --no-print-directory test-java
+# The one integration entry: test-java, then test-office. It starts its own containers through the Podman socket.
+INTEGRATION_CMD = @$(THIS_MAKE) --no-print-directory test-java test-office
 # JaCoCo writes one execution file for each project. The coverage map names the tests that cover
 # each source file. jacoco_repo_paths.py of r-project-report gives the XML report the paths of
 # this multi-module build. diff-cover reads that report and writes build/coverage/diff.md.
@@ -222,7 +222,7 @@ test-php: ## PHP client. Check the syntax of each PHP file and run JsonRequestTe
 	@set -eu; \
 	$(PHP_RUN) sh -c 'set -eu; for f in $$(find clients/client-php -name "*.php"); do php -l "$$f" >/dev/null; done; php clients/client-php/src/test/JsonRequestTest.php'
 
-test-office: ## LibreOffice tests 1-3. Starts its own container, not the compose stack
+test-office: ## Match CI: LibreOffice tests 1-3 and one request per instruction. Starts its own container, not the compose stack
 	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
 	$(GRADLE_PODMAN) :webservice:libreOfficeTest
 

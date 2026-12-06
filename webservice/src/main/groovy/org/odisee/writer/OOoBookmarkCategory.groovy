@@ -28,12 +28,11 @@ class OOoBookmarkCategory {
     }
 
     /**
-     * Insert a graphic at a bookmark.
+     * Insert a graphic at a bookmark. LibreOffice must be able to read the file.
+     * The functions of the Odisee Basic module WriterGraphic insert nothing into a hidden document.
      */
     def static insertGraphicAtBookmark(com.sun.star.lang.XComponent component, String bookmark, java.io.File url) {
-        use(OOoDocumentCategory) {
-            component.executeOdiseeMacro("Graphic.insertGraphicAtBookmarkUsingDispatcher", [bookmark, url] as Object[])
-        }
+        OOoImageCategory.insertImageAtBookmark(component, null, bookmark, url.toPath(), 0, 0)
     }
 
     /**

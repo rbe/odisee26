@@ -32,6 +32,12 @@ RUN apt-get update \
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod 755 /entrypoint.sh
 
+# The Odisee Basic library, for every user of this LibreOffice.
+COPY Odisee.oxt /tmp/Odisee.oxt
+RUN unopkg add --shared --suppress-license /tmp/Odisee.oxt \
+    && unopkg list --shared | grep -q Odisee \
+    && rm -f /tmp/Odisee.oxt
+
 FROM packages
 
 EXPOSE 2002

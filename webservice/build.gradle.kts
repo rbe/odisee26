@@ -77,6 +77,7 @@ tasks.named<Test>("test") {
     systemProperty("ODISEE_HOME", odiseeTestHome.get().asFile.absolutePath)
     // Talks to LibreOffice. Run it with libreOfficeTest.
     exclude("**/GenerationBasisTest.class")
+    exclude("**/InstructionPathsTest.class")
     // Talks to MinIO. Run it with minioTest.
     exclude("**/MinioStoreTest.class")
     doFirst {
@@ -84,10 +85,22 @@ tasks.named<Test>("test") {
     }
 }
 
+val libreOfficeImageDir = layout.buildDirectory.dir("container/libreoffice-test")
+
+tasks.register<Sync>("prepareLibreOfficeImage") {
+    group = "Odisee"
+    description = "Stage the LibreOffice test image context with Odisee.oxt"
+    dependsOn(":oxt:buildExtension")
+    from("src/test/container/libreoffice")
+    from(rootProject.file("oxt/Odisee/dist/Odisee.oxt"))
+    into(libreOfficeImageDir)
+}
+
 tasks.register<Exec>("buildLibreOfficeImage") {
     group = "Odisee"
-    description = "Build the headless LibreOffice image used by libreOfficeTest"
-    workingDir(file("src/test/container/libreoffice"))
+    description = "Build the headless LibreOffice image used by libreOfficeTest. The image holds Odisee.oxt."
+    dependsOn("prepareLibreOfficeImage")
+    workingDir(libreOfficeImageDir)
     commandLine(podmanExecutable, "build", "-t", "odisee-libreoffice-test:local", ".")
 }
 
@@ -116,14 +129,18 @@ tasks.register<Exec>("startLibreOffice") {
             -p 127.0.0.1:2002:2002 \
             -v "${'$'}home:${'$'}home" \
             odisee-libreoffice-test:local
+        # Podman accepts a connection on the published port before soffice listens.
+        # So ask inside the container first, then ask the published port.
         for i in ${'$'}(seq 1 90); do
-            if python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",2002),2); s.close()' 2>/dev/null \
-                || nc -z 127.0.0.1 2002 2>/dev/null; then
+            if $podmanBin exec odisee-lo-test bash -c 'exec 3<>/dev/tcp/127.0.0.1/2002' 2>/dev/null \
+                && { python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",2002),2); s.close()' 2>/dev/null \
+                    || nc -z 127.0.0.1 2002 2>/dev/null; }; then
                 exit 0
             fi
             sleep 1
         done
         echo 'LibreOffice did not open port 2002' >&2
+        $podmanBin ps -a --filter name=odisee-lo-test >&2 || true
         $podmanBin logs odisee-lo-test >&2 || true
         exit 1
         """.trimIndent(),
@@ -190,14 +207,20 @@ val keycloakImage = "quay.io/keycloak/keycloak:26.8.0"
 
 tasks.register<Test>("libreOfficeTest") {
     group = "Odisee"
-    description = "Tests 1-3 against LibreOffice in Podman"
+    description = "Tests 1-3 and one request per instruction against LibreOffice in Podman"
     dependsOn("startLibreOffice", "testClasses")
     val testSourceSet = sourceSets.getByName("test")
     testClassesDirs = testSourceSet.output.classesDirs
     classpath = testSourceSet.runtimeClasspath
     include("**/GenerationBasisTest.class")
+    include("**/InstructionPathsTest.class")
     systemProperty("ODISEE_HOME", odiseeTestHome.get().asFile.absolutePath)
+    systemProperty("odisee.containerVar", file("src/main/container/var").absolutePath)
     systemProperty("odisee.libreoffice.port", "2002")
+    // A failed test prints its message, so the CI log states the reason.
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }
 
 val imageBuildDir = layout.buildDirectory.dir("container/odisee")
