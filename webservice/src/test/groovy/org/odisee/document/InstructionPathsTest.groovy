@@ -13,6 +13,7 @@ import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.odisee.api.OdiseeException
 import org.odisee.io.OdiseePath
+import org.odisee.io.TenantPaths
 import org.odisee.ooo.connection.OfficeConnection
 import org.odisee.ooo.connection.OfficeConnectionFactory
 import org.odisee.shared.OdiseeConstant
@@ -162,8 +163,12 @@ class InstructionPathsTest extends GroovyTestCase {
         List documents = service.generateDocument(caller, parse(xml))
 
         assertEquals(2, documents.size())
-        assertTrue(pdfText(documents[1].bytes).contains('merge-with-value'))
-        assertEquals(pageCount(documents[0].bytes) + pageCount(Files.readAllBytes(appendix)), pageCount(documents[1].bytes))
+        def merged = documents.find { it.filename.endsWith('_merged.pdf') }
+        def generated = documents.find { !it.filename.endsWith('_merged.pdf') }
+        assertNotNull(merged)
+        assertNotNull(generated)
+        assertTrue(pdfText(merged.bytes).contains('merge-with-value'))
+        assertEquals(pageCount(generated.bytes) + pageCount(Files.readAllBytes(appendix)), pageCount(merged.bytes))
     }
 
     void testGetTextCursorAndGetInfoReadAnOpenDocument() {
