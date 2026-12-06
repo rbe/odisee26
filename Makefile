@@ -166,6 +166,10 @@ IMAGE_BUILD_ARGS = --layers --build-arg projectVersion=$${version:-LocalBuild}
 # repository name, so the GitHub repository is set here.
 NAME ?= press
 GH_REPO ?= $(PACKAGE)
+# The integration tests start their own containers with Testcontainers.
+# With TOOLS=host, make gates skips integration and records the skip.
+# CI runs it.
+CONTAINER_GATES = integration
 
 include .claude/skills/r-github-pipeline/sdlc.mk
 # wrapper, jvm-tooling, and podman-socket, and the GRADLE_RUN line. GRADLE_IMAGE, JDK_IMAGE, and GRADLE_VERSION above win over its defaults.
