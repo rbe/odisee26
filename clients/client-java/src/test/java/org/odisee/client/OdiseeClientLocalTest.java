@@ -217,16 +217,19 @@ public class OdiseeClientLocalTest {
   }
 
   @Test
-  public void theRootPathAnswer() throws Exception {
-    final HttpResponse<String> response = get("/");
-    assertEquals(response.body(), 500, response.statusCode());
+  public void theRootPathIsNotFound() throws Exception {
+    assertNotFound(get("/"));
   }
 
   @Test
-  public void anUnknownPathAnswer() throws Exception {
-    final HttpResponse<String> response = get("/no-such-path");
+  public void anUnknownPathIsNotFound() throws Exception {
+    assertNotFound(get("/no-such-path"));
+  }
+
+  /** The service maps no view, so the servlet container writes its own page for status 404. */
+  private static void assertNotFound(final HttpResponse<String> response) {
     assertEquals(response.body(), 404, response.statusCode());
-    assertEquals(response.headers().toString(), "", response.body());
+    assertTrue(response.body(), response.body().contains("HTTP Status 404"));
   }
 
   /** A GET with the bearer token on a path below the context path of the service. */
