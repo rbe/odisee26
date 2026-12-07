@@ -113,18 +113,34 @@ class RequestService implements InitializingBean {
     }
 
     /**
-     * Save XML request to disk, process request and set arg.result.
+     * Write the XML of the active request into the request folder, if the folder stays after the response.
+     * @return the file, or null when nothing was written
+     */
+    Path saveActiveRequest(final Map arg) {
+        arg.keepRequestFiles ? extractRequestAndSaveToDisk(arg, (int) arg.activeIndex) : null
+    }
+
+    /**
+     * The request as {@code OdiseeXmlCategory} reads it. One HTTP request builds it once.
+     */
+    static GPathResult requestTree(final Map arg) {
+        if (!(arg.requestTree instanceof GPathResult)) {
+            arg.requestTree = arg.xml instanceof GPathResult ? arg.xml : XmlHelper.toGPath((org.w3c.dom.Node) arg.xml)
+        }
+        (GPathResult) arg.requestTree
+    }
+
+    /**
+     * Process the active request and set arg.result.
      */
     void processSingleRequest(final Map arg) {
-        final Path requestXMLFile = extractRequestAndSaveToDisk(arg, arg.activeIndex)
+        saveActiveRequest(arg)
         final OfficeConnectionFactory factory = getOfficeConnectionFactory()
-        use(OdiseeXmlCategory) {
-            // requestNumber = 0 as file contains only one request
-            arg.result = requestXMLFile.toDocument(factory, 0, [dryRun: arg.dryRun == true])
-            if (!arg.dryRun && !arg.result) {
-                log.error "${requestXMLFile.fileName.toString()}/${arg.activeIndex}:" +
-                        " Got no result, maybe all instances in the requested group are unwilling to perform?"
-            }
+        final int active = (int) arg.activeIndex
+        arg.result = OdiseeXmlCategory.toDocument(requestTree(arg), factory, active, [dryRun: arg.dryRun == true])
+        if (!arg.dryRun && !arg.result) {
+            log.error "${arg.uniqueRequestId}/${active}:" +
+                    " Got no result, maybe all instances in the requested group are unwilling to perform?"
         }
     }
 

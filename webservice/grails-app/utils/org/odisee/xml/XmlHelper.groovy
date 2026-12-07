@@ -12,16 +12,23 @@ package org.odisee.xml
 
 import groovy.xml.slurpersupport.GPathResult
 import groovy.xml.StreamingMarkupBuilder
+import groovy.xml.XmlSlurper
 import groovy.xml.XmlUtil
 import org.w3c.dom.Document
 import org.w3c.dom.Element
+import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
+import org.xml.sax.helpers.AttributesImpl
 
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilder
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.parsers.ParserConfigurationException
+import javax.xml.transform.TransformerException
+import javax.xml.transform.TransformerFactory
+import javax.xml.transform.dom.DOMSource
+import javax.xml.transform.sax.SAXResult
 
 final class XmlHelper {
 
@@ -53,6 +60,39 @@ final class XmlHelper {
         } catch (ParserConfigurationException e) {
             throw new IllegalStateException('Cannot build an XML document', e)
         }
+    }
+
+    /**
+     * The tree that {@code XmlSlurper} builds, made from a parsed element.
+     * No XML text is written and no text is parsed.
+     */
+    static GPathResult toGPath(final org.w3c.dom.Node node) {
+        final XmlSlurper slurper = new XmlSlurper() {
+            @Override
+            void startElement(String uri, String localName, String qName, Attributes attributes) {
+                super.startElement(uri, localName, qName, withoutDeclarations(attributes))
+            }
+        }
+        try {
+            TransformerFactory.newInstance().newTransformer().transform(new DOMSource(node), new SAXResult(slurper))
+        } catch (TransformerException e) {
+            throw new IllegalStateException('Cannot read the request XML', e)
+        }
+        slurper.getDocument()
+    }
+
+    /**
+     * A parser of XML text does not pass a namespace declaration as an attribute. The DOM does.
+     */
+    static Attributes withoutDeclarations(final Attributes attributes) {
+        final AttributesImpl kept = new AttributesImpl(attributes)
+        for (int i = kept.length - 1; i >= 0; i--) {
+            final String qName = kept.getQName(i)
+            if (XMLConstants.XMLNS_ATTRIBUTE_NS_URI == kept.getURI(i) || qName == 'xmlns' || qName.startsWith('xmlns:')) {
+                kept.removeAttribute(i)
+            }
+        }
+        kept
     }
 
     private static Document parse(final InputSource source) throws SAXException, IOException {

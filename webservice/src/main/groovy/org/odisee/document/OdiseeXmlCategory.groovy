@@ -19,6 +19,7 @@ import com.sun.star.lang.WrappedTargetException
 import com.sun.star.lang.XComponent
 import groovy.util.logging.Log
 import groovy.xml.XmlSlurper
+import groovy.xml.slurpersupport.GPathResult
 import org.odisee.api.OdiseeException
 import org.odisee.debug.Profile
 import org.odisee.io.SafePaths
@@ -422,13 +423,19 @@ class OdiseeXmlCategory {
     }
 
     /**
-     * Read request and return map.
+     * Read the request file and return map.
      */
     static Map readRequest(Path file, int requestNumber) {
+        readRequest(new XmlSlurper().parseText(file.toFile().getText(OdiseeConstant.S_UTF8)), requestNumber)
+    }
+
+    /**
+     * Return the map of one request of a parsed {@code odisee} element.
+     */
+    static Map readRequest(GPathResult xml, int requestNumber) {
         Map arg = [:]
-        // The HTTP body was validated against the v2 schema before this file was written.
-        final String xmlText = file.toFile().getText(OdiseeConstant.S_UTF8)
-        arg.xml = new XmlSlurper().parseText(xmlText)
+        // The HTTP body was validated against the v2 schema before the service was called.
+        arg.xml = xml
         //
         def request = arg.xml.request[requestNumber]
         // The ID, if none given use actual date and time
@@ -606,9 +613,18 @@ class OdiseeXmlCategory {
      * @return Map
      */
     static Map toDocument(Path file, OfficeConnectionFactory officeConnectionFactory, int requestNumber, requestOverride = null) {
+        toDocument(new XmlSlurper().parseText(file.toFile().getText(OdiseeConstant.S_UTF8)),
+                officeConnectionFactory, requestNumber, requestOverride)
+    }
+
+    /**
+     * Generate an OpenOffice document from one request of a parsed {@code odisee} element.
+     * @param xml The {@code odisee} element.
+     * @param requestNumber The number of the request to process.
+     */
+    static Map toDocument(GPathResult xml, OfficeConnectionFactory officeConnectionFactory, int requestNumber, requestOverride = null) {
         final long start = System.nanoTime()
-        // Read XML from file
-        Map arg = readRequest(file, requestNumber)
+        Map arg = readRequest(xml, requestNumber)
         // The request
         arg.activeRequestIndex = requestNumber
         // Add overrides
