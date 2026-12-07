@@ -152,16 +152,31 @@ class DocumentController {
      * The job is read from the caller's own list.
      */
     def showJob() {
+        answerJob { String user, Map job ->
+            JobResponses.statusBody(job, JobStore.fileBytes(user, job))
+        }
+    }
+
+    /**
+     * {@code GET /jobs/{id}}: the job state of rule 4 of rbe/orgme-contract.
+     */
+    def showJobState() {
+        answerJob { String user, Map job ->
+            JobResponses.contractBody(job)
+        }
+    }
+
+    private void answerJob(Closure<String> body) {
         boolean errorResponse = false
         try {
             final Principal caller = requireCaller(callerFromContext(request.userPrincipal))
             final String id = SafePaths.requireSimpleName(params.id?.toString(), 'job')
             final String user = org.odisee.io.TenantPaths.requireUserName(caller.name)
             final Map job = JobStore.require(user, id)
-            final byte[] file = JobStore.fileBytes(user, job)
+            final String json = body.call(user, job)
             response.status = 200
             response.contentType = 'application/json; charset=UTF-8'
-            response.outputStream << JobResponses.statusBody(job, file)
+            response.outputStream << json
             response.outputStream.flush()
         } catch (e) {
             errorResponse = true

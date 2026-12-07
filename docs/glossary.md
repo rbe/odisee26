@@ -24,12 +24,13 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | macro | A LibreOffice script that a request names, for example in `post-macro`, and that Odisee runs inside the document. | `webservice/src/main/groovy/org/odisee/document/MacroNames.groovy` |
 | macro location | The place where LibreOffice looks for a macro: `document` (inside the template), `application` or `user` (the Basic libraries of the office instance), or `share` (scripts installed with LibreOffice). | `none` |
 | MinIO | The S3-compatible storage server of the local stack and of `make test-minio`. | `webservice/src/main/container/compose.yaml` |
-| odictl | The bash command that an admin runs on the host to start Odisee and to create users, buckets, and callback hosts. | `webservice/src/main/container/bin/odictl` |
+| odictl | The bash command that an admin runs on the host to start Odisee, to create users, buckets, and callback hosts, and to import a directory of templates. | `webservice/src/main/container/bin/odictl` |
 | odiinst | The file `etc/odiinst` that lists the host, the port, and the group of each office instance. | `webservice/src/main/groovy/org/odisee/document/OdiinstParser.groovy` |
 | ODISEE_HOME | The directory that holds `etc/` (configuration) and `var/user/` (the files of each user). | `none` |
 | office instance | One running LibreOffice process (`soffice`) that Odisee connects to through UNO. | `none` |
 | office pool | The set of connections to the office instances that Odisee shares between requests. | `webservice/src/main/java/org/odisee/ooo/connection/` |
 | OpenID Connect | The login standard that Odisee uses: a client gets a bearer token from Keycloak and sends it with each request. | `webservice/src/main/groovy/org/odisee/security/` |
+| OrgMe token file | The file that `ORGME_TOKEN_FILE` names; its token logs in as the user `orgme`, beside OpenID Connect. | `webservice/src/main/groovy/org/odisee/security/OrgmeTokenFile.groovy` |
 | Podman | The only container engine of this project; every Make target runs its tools in a Podman container. | `none` |
 | pre-push hook | The Git hook that `make git-hooks` installs; it refuses a push unless `make gates` passed on the same files. | `.claude/skills/r-project-setup/contract.mk` |
 | publish | The CI jobs `publish-container` and `publish-github`, which push the image to `ghcr.io/rbe/odisee26` and attach the Linux zip to a GitHub release. | `.github/workflows/ci.yml` |
@@ -40,7 +41,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | roadmap row | One row of `docs/ROADMAP.md`: a feature, a defect, or a question that is not done. | `docs/ROADMAP.md` |
 | run number | The number that GitHub Actions gives each run of the workflow CI; the published version is `<tag>-<run number>`, such as `2.6.0-42`. | `none` |
 | S3 | The storage protocol of Amazon S3, which MinIO and other servers also speak. | `none` |
-| template | A LibreOffice file (`.ott`, `.ots`, or `.otp`) that a user stores under `var/user/{name}/template/` and that Odisee fills. | `none` |
+| template | A LibreOffice file (`.ott`, `.ots`, or `.otp`) that a user uploads with `POST /template/{name}` or an admin imports with `odictl templates`, under `var/user/{user}/template/`, and that Odisee fills. | `webservice/src/main/groovy/org/odisee/document/TemplateUpload.groovy` |
 | test-java | The Make target that starts LibreOffice in Podman and runs the Java client against it; `make integration` runs it. | `Makefile` |
 | UNO | Universal Network Objects, the LibreOffice interface that Odisee uses to open, change, and save a document. | `none` |
 | user | The OpenID Connect client id of a caller; each user has its own directory `var/user/{name}/`. | `webservice/src/main/groovy/org/odisee/security/OidcToken.groovy` |

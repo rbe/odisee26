@@ -255,6 +255,26 @@ clean-images: ## Remove the Odisee images after the containers are gone
 	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
 	$(GRADLE_PODMAN) :webservice:cleanOdiseeImages
 
+# make contract-check checks shared/openapi.json against the OrgMe subsystem contract
+# (rule 10 of rbe/orgme-contract). npm installs the private package @rbe/orgme-contract
+# at CONTRACT_REF into build/contract, so git needs DEPS_TOKEN. Node runs in Podman.
+# With TOOLS=host, node, npm, and git of the host run, and git may use its own login.
+NODE_IMAGE ?= docker.io/library/node:24
+CONTRACT_REF ?= v0.2.0
+CONTRACT_CHECK = set -eu; rm -rf build/contract; mkdir -p build/contract; cd build/contract; \
+	echo "{}" > package.json; \
+	npm install --no-audit --no-fund --silent "github:rbe/orgme-contract\#$(CONTRACT_REF)"; \
+	node node_modules/@rbe/orgme-contract/bin/orgme-contract-check.mjs ../../shared/openapi.json
+ifeq ($(value TOOLS),host)
+CONTRACT_RUN = sh -c
+else
+CONTRACT_RUN = podman run --rm $(PODMAN_NET_ARGS) $(DEPS_TOKEN_ENV) -v "$(CURDIR)":/work:Z -w /work $(NODE_IMAGE) sh -c
+endif
+
+.PHONY: contract-check
+contract-check: ## Check shared/openapi.json against the OrgMe subsystem contract. Needs DEPS_TOKEN
+	@$(CONTRACT_RUN) '$(DEPS_GIT_AUTH); $(CONTRACT_CHECK)'
+
 clean: ## Remove build/ and .gradle/
 	rm -rf build .gradle
 

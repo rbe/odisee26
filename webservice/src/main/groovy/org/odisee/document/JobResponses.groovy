@@ -13,6 +13,7 @@ import groovy.json.JsonOutput
 /**
  * JSON for the job routes. {@code POST /document/jobs} is 202 and a job id.
  * {@code GET /document/jobs/{id}} is the status, the failed instruction, and the file.
+ * {@code GET /jobs/{id}} is the job state of the OrgMe contract.
  */
 final class JobResponses {
 
@@ -35,6 +36,30 @@ final class JobResponses {
                 bucket           : job?.bucket,
                 key              : job?.key
         ])
+    }
+
+    /**
+     * The job state of rule 4 of rbe/orgme-contract, for {@code GET /jobs/{id}}.
+     * {@code succeeded} is {@code done}. Odisee cannot measure progress. The result names the file, not its bytes.
+     */
+    static String contractBody(Map job) {
+        String state = job?.status == 'succeeded' ? 'done' : job?.status
+        JsonOutput.toJson([
+                id      : job?.id,
+                state   : state,
+                progress: null,
+                result  : state == 'done' ? [
+                        filename: job?.filename,
+                        document: "/document/jobs/${job?.id}".toString(),
+                        bucket  : job?.bucket,
+                        key     : job?.key
+                ] : null,
+                error   : state == 'failed' ? failureText(job) : null
+        ])
+    }
+
+    static String failureText(Map job) {
+        job?.failedInstruction ? "Instruction failed: ${job.failedInstruction}".toString() : 'The document could not be made.'
     }
 
     static String callbackBody(Map job) {

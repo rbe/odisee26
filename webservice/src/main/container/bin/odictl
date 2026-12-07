@@ -246,6 +246,9 @@ Accounts, callback hosts, and buckets
                                         work, and output. Prints the client id and secret.
                                         A bad name fails. An existing user fails.
                                         There is no password file.
+  templates <user> <directory>          Copy each .ott, .ots, and .otp file of <directory>
+                                        into var/user/<user>/template. A file name that is
+                                        there already is skipped. Prints one line per file.
   callback-host <user> <host>           Append one host for that user to etc/callback-hosts.
   bucket <user> <endpoint> <region> <bucket> <accessKey> <secret>
                                         Write that user's line in etc/buckets.
@@ -703,12 +706,45 @@ odictl_require_issuer() {
     printf '%s' "$value"
 }
 
+odictl_cmd_templates() {
+    if [[ $# -ne 2 ]]
+    then
+        odictl_fail "usage: odictl templates <user> <directory>"
+    fi
+    local name source target file base copied=0 skipped=0
+    name=$(odictl_require_user_name "$1") || exit 1
+    source="$2"
+    [[ -d "$source" ]] || odictl_fail "Directory '${source}' does not exist"
+    target="${ODISEE_HOME}/var/user/${name}/template"
+    mkdir -p "$target" || odictl_fail "could not create ${target}"
+    shopt -s nullglob
+    for file in "$source"/*.ott "$source"/*.ots "$source"/*.otp
+    do
+        [[ -f "$file" ]] || continue
+        base=$(basename "$file")
+        if [[ -e "${target}/${base}" ]]
+        then
+            echo "Odisee: skipped ${base}, it exists"
+            skipped=$((skipped + 1))
+            continue
+        fi
+        cp "$file" "${target}/${base}" || odictl_fail "could not copy ${base}"
+        echo "Odisee: copied ${base}"
+        copied=$((copied + 1))
+    done
+    echo "Odisee: ${copied} copied, ${skipped} skipped for user '${name}'."
+    exit 0
+}
+
 odictl_manage() {
     local cmd="$1"
     shift
     case "$cmd" in
         user)
             odictl_cmd_user "$@"
+            ;;
+        templates)
+            odictl_cmd_templates "$@"
             ;;
         callback-host)
             odictl_cmd_callback_host "$@"
@@ -770,7 +806,7 @@ CMDOK=true
 if [[ $# -ge 1 && "$1" != -* ]]
 then
     case "$1" in
-        user|callback-host|bucket)
+        user|templates|callback-host|bucket)
             odictl_manage "$@"
             ;;
     esac

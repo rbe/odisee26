@@ -2,7 +2,9 @@ package org.odisee.document
 
 // id: ADR-0001
 
+import groovy.json.JsonSlurper
 import groovy.test.GroovyTestCase
+import org.odisee.api.ErrorBody
 import org.odisee.api.OdiseeException
 import org.odisee.io.OdiseePath
 import org.odisee.ooo.connection.OdiseeServerException
@@ -15,7 +17,8 @@ import java.nio.file.Path
 
 /**
  * Test 4. Missing template, a bad post-process action, and an empty office pool
- * each get their own status. The response body is the exception message.
+ * each get their own status. The response body is {@code {"error": ...}}: the exception message
+ * below 500, and a fixed text without the internal message for 500 and 503.
  */
 class HttpStatusTest extends GroovyTestCase {
 
@@ -144,10 +147,25 @@ class HttpStatusTest extends GroovyTestCase {
             OutputStream getOutputStream() {
                 bytes
             }
+
+            @SuppressWarnings('EmptyMethod') // The fake response ignores the content type.
+            void setContentType(String value) {
+            }
         }
         HttpStatuses.apply(response, error)
         assertEquals(status, seen[0])
-        assertEquals(error.message + '\n', bytes.toString('UTF-8'))
+        Map body = new JsonSlurper().parseText(bytes.toString('UTF-8')) as Map
+        assertEquals([error: expectedText(error, status)], body)
+        if (status >= 500) {
+            assertFalse(body.error.contains(error.message))
+        }
+    }
+
+    private static String expectedText(Throwable error, int status) {
+        if (status == 503) {
+            return ErrorBody.OFFICE_BUSY_TEXT
+        }
+        status >= 500 ? ErrorBody.SERVER_ERROR_TEXT : error.message
     }
 
 }
