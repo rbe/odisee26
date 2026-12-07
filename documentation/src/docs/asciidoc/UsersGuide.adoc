@@ -2,12 +2,9 @@
 
 === Clients
 
-There's a http://www.odisee.de/odisee/product/odisee-client.xhtml[Windows client]
-to test sending requests to Odisee. On the same page there are links to
-Odisee client libraries (http://git.odisee.de/client-java/src[Java],
-http://git.odisee.de/client-vbnet/src[VB.NET],
-http://git.odisee.de/client-php/src[PHP]) along with examples how to use
-the API.
+The Odisee client libraries are in the directory `client/` of the distribution:
+Java as a JAR, and VB.NET, PHP, and Oracle as source.
+The source of each client holds examples how to use the API.
 
 ==== Java
 
@@ -248,7 +245,6 @@ A few follow-ups are worth doing while this interface is still young:
 There are several Odisee clients available, for several programming languages.
 
 .Visual Basic .NET
-Download of ClickOnce installer is [here](http://files.odisee.de/product/odisee-client/windows/vbnet/).
 The source code is in `clients/client-vbnet`.
 
 .odipost and curl

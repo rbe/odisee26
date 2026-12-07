@@ -7,7 +7,7 @@ http://www.odisee.de/[www.odisee.de] +
 Make Your Documents Smile.
 
 http://www.odisee.de[Odisee] is a _document generation server_ using
-http://www.libreoffice.org[LibreOffice] or http://www.openoffice.org[Apache OpenOffice]
+http://www.libreoffice.org[LibreOffice]
 to produce documents.
 
 == Copyright

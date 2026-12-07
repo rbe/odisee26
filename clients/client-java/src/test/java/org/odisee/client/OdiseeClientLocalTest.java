@@ -216,6 +216,29 @@ public class OdiseeClientLocalTest {
     assertEquals(before, filesUnder(output));
   }
 
+  @Test
+  public void theRootPathAnswer() throws Exception {
+    final HttpResponse<String> response = get("/");
+    assertEquals(response.body(), 404, response.statusCode());
+  }
+
+  @Test
+  public void anUnknownPathAnswer() throws Exception {
+    final HttpResponse<String> response = get("/no-such-path");
+    assertEquals(response.body(), 404, response.statusCode());
+  }
+
+  /** A GET with the bearer token on a path below the context path of the service. */
+  private static HttpResponse<String> get(final String path) throws Exception {
+    final String base = generateUrl.substring(0, generateUrl.indexOf("/document/generate"));
+    final HttpRequest request =
+        HttpRequest.newBuilder(URI.create(base + path))
+            .header("Authorization", "Bearer " + accessToken)
+            .GET()
+            .build();
+    return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+  }
+
   private static byte[] generate(
       final String template, final OutputFormat format, final String value) {
     final OdiseeClient client = OdiseeClient.bearer(generateUrl, accessToken);
