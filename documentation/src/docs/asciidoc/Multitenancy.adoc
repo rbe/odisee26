@@ -6,7 +6,8 @@ A logged-in user has a private directory under `$ODISEE_HOME/var/user/{name}/`.
 Templates are in `template`.
 Merge inputs are in `work`.
 Generated files are in `output`.
-The job list is `jobs.json` in that same directory.
+Each job is one file in the directory `jobs` of that same directory.
+The JVM setting `-Dodisee.jobs.retention.days=N` sets the days that a job and its output stay. The default is 7. The value 0 keeps each job until an admin deletes it.
 There is no shared `var/template` fallback.
 
 [[adding-odisee-users]]

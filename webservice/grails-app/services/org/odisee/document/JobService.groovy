@@ -26,7 +26,7 @@ import java.util.concurrent.ThreadFactory
 
 /**
  * Accepts a job, runs generation off the request thread, and stores the result
- * in the caller's {@code jobs.json}. The callback is posted only when its host
+ * in the caller's job file. The callback is posted only when its host
  * is on the server allow-list.
  */
 @Slf4j
@@ -61,6 +61,7 @@ class JobService {
         Principal caller = principal
         Element body = xml
         executor.execute {
+            deleteExpiredJobs(user)
             execute(caller, id, body)
         }
         id
@@ -121,6 +122,20 @@ class JobService {
             }
         }
         postCallback(user, id)
+    }
+
+    /**
+     * A new job of a user is the moment to delete the old jobs of that user. A failure does not stop the new job.
+     */
+    private void deleteExpiredJobs(String user) {
+        try {
+            List<String> deleted = JobStore.deleteExpired(user, System.currentTimeMillis())
+            if (deleted) {
+                log.info("Deleted ${deleted.size()} job(s) of '${user}' older than ${JobStore.retentionDays()} day(s)")
+            }
+        } catch (IOException | OdiseeException e) {
+            log.error("Could not delete old jobs of '${user}'", e)
+        }
     }
 
     private void postCallback(String user, String id) {

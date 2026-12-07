@@ -13,6 +13,7 @@ import org.w3c.dom.Element
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.FileTime
 import java.security.Principal
 import java.util.concurrent.Executor
 
@@ -28,24 +29,111 @@ class JobApiTest extends GroovyTestCase {
         Files.deleteIfExists(CallbackAllowList.location())
     }
 
+    void testAnUpdateChangesOnlyItsOwnJobFile() {
+        String ada = user('jobfiles')
+        JobStore.create(ada, 'job-a', null)
+        JobStore.create(ada, 'job-b', null)
+        String before = Files.readString(JobStore.file(ada, 'job-b'))
+
+        Map updated = JobStore.update(ada, 'job-a', [status: 'running'])
+
+        assertEquals('running', updated.status)
+        assertEquals('running', JobStore.require(ada, 'job-a').status)
+        assertEquals(before, Files.readString(JobStore.file(ada, 'job-b')))
+        try {
+            JobStore.update(ada, 'job-none', [status: 'running'])
+            fail('no such job')
+        } catch (OdiseeException e) {
+            assertEquals(OdiseeException.NOT_FOUND, e.httpStatus)
+        }
+        try {
+            JobStore.file(ada, '../job-a')
+            fail('a job id is a simple name')
+        } catch (OdiseeException e) {
+            assertEquals(OdiseeException.BAD_REQUEST, e.httpStatus)
+        }
+    }
+
+    void testAJobOlderThanTheRetentionTimeIsDeletedWithItsOutput() {
+        String ada = user('jobold')
+        long day = 24L * 60L * 60L * 1000L
+        long now = System.currentTimeMillis()
+        ['old', 'young'].each { String id ->
+            JobStore.create(ada, id, null)
+            Path output = TenantPaths.outputDir(ada).resolve(id)
+            Files.createDirectories(output)
+            Files.writeString(output.resolve('Letter.pdf'), '%PDF')
+        }
+        Path other = TenantPaths.outputDir(ada).resolve('not-a-job')
+        Files.createDirectories(other)
+        Files.setLastModifiedTime(JobStore.file(ada, 'old'), FileTime.fromMillis(now - 8L * day))
+        Files.setLastModifiedTime(JobStore.file(ada, 'young'), FileTime.fromMillis(now - 6L * day))
+
+        assertEquals(7L, JobStore.retentionDays())
+        assertEquals(['old'], JobStore.deleteExpired(ada, now))
+
+        assertNull(JobStore.find(ada, 'old'))
+        assertFalse(Files.exists(TenantPaths.outputDir(ada).resolve('old')))
+        assertEquals('queued', JobStore.require(ada, 'young').status)
+        assertTrue(Files.isRegularFile(TenantPaths.outputDir(ada).resolve('young').resolve('Letter.pdf')))
+        assertTrue(Files.isDirectory(other))
+    }
+
+    void testTheRetentionSettingChangesTheDaysAndZeroKeepsEachJob() {
+        String ada = user('jobkeep')
+        long day = 24L * 60L * 60L * 1000L
+        long now = System.currentTimeMillis()
+        JobStore.create(ada, 'job-1', null)
+        Files.setLastModifiedTime(JobStore.file(ada, 'job-1'), FileTime.fromMillis(now - 3L * day))
+        try {
+            System.setProperty(JobStore.RETENTION_DAYS_PROPERTY, '0')
+            assertEquals([], JobStore.deleteExpired(ada, now + 400L * day))
+            System.setProperty(JobStore.RETENTION_DAYS_PROPERTY, 'seven')
+            assertEquals(7L, JobStore.retentionDays())
+            System.setProperty(JobStore.RETENTION_DAYS_PROPERTY, '2')
+            assertEquals(['job-1'], JobStore.deleteExpired(ada, now))
+        } finally {
+            System.clearProperty(JobStore.RETENTION_DAYS_PROPERTY)
+        }
+    }
+
+    void testANewJobDeletesTheOldJobsOfItsUser() {
+        String ada = user('jobsweep')
+        JobStore.create(ada, 'old', null)
+        Files.setLastModifiedTime(JobStore.file(ada, 'old'),
+                FileTime.fromMillis(System.currentTimeMillis() - 8L * 24L * 60L * 60L * 1000L))
+        JobService jobs = new JobService()
+        jobs.odiseeService = new OdiseeService() {
+            @Override
+            List<Document> generateDocument(Principal principal, Element xml, boolean dryRun, String requestId) {
+                []
+            }
+        }
+        jobs.executor = { Runnable command -> command.run() } as Executor
+
+        String id = jobs.submit(principal(ada), request(), null)
+
+        assertNull(JobStore.find(ada, 'old'))
+        assertEquals('failed', JobStore.require(ada, id).status)
+    }
+
     void testCallbackBelongsOnTheJobNotTheSynchronousPost() {
         assertNull(DocumentController.callbackForGenerate('https://hooks.example/done'))
         assertEquals('https://hooks.example/done', DocumentController.callbackForJob('https://hooks.example/done'))
         assertNull(DocumentController.callbackForJob('  '))
     }
 
-    void testJobListIsAPrivateJsonFile() {
+    void testAJobIsAPrivateJsonFile() {
         String ada = user('jobada')
         String bee = user('jobbee')
         Map created = JobStore.create(ada, 'job-1', 'https://hooks.example/done')
         assertEquals('queued', created.status)
         assertEquals('https://hooks.example/done', created.callback)
 
-        Path file = JobStore.file(ada)
-        assertEquals('jobs.json', file.fileName.toString())
-        assertTrue(file.toString().contains("${File.separator}user${File.separator}${ada}${File.separator}"))
-        assertFalse(Files.exists(TenantPaths.userRoot(ada).parent.parent.resolve('jobs.json')))
-        assertEquals('job-1', new JsonSlurper().parse(file.toFile()).jobs[0].id)
+        Path file = JobStore.file(ada, 'job-1')
+        assertEquals('job-1.json', file.fileName.toString())
+        assertTrue(file.toString().contains("${File.separator}user${File.separator}${ada}${File.separator}jobs${File.separator}"))
+        assertEquals('job-1', new JsonSlurper().parse(file.toFile()).id)
 
         Map reread = JobStore.find(ada, 'job-1')
         assertEquals('queued', reread.status)
@@ -115,7 +203,7 @@ class JobApiTest extends GroovyTestCase {
         Map job = JobStore.find(ada, id)
         assertEquals('queued', job.status)
         assertEquals('https://hooks.example/done', job.callback)
-        assertTrue(Files.isRegularFile(JobStore.file(ada)))
+        assertTrue(Files.isRegularFile(JobStore.file(ada, id)))
     }
 
     void testOffListCallbackIsNotPosted() {
@@ -244,7 +332,7 @@ class JobApiTest extends GroovyTestCase {
         } catch (OdiseeException e) {
             assertEquals(OdiseeException.NOT_FOUND, e.httpStatus)
         }
-        assertFalse(Files.exists(JobStore.file(name)))
+        assertFalse(Files.exists(JobStore.directory(name)))
     }
 
     private String user(String name) {
