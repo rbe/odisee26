@@ -163,6 +163,43 @@ public class OfficeConnectionPoolTest {
   }
 
   @Test
+  public void aFetchDoesNotWaitForADroppedSlot() throws OdiseeServerException {
+    ScriptedOfficeConnection down = new ScriptedOfficeConnection(false);
+    ScriptedOfficeConnection live = new ScriptedOfficeConnection(false);
+    OfficeConnectionFactory factory = OfficeConnectionFactory.forTest(Arrays.asList(down, live));
+    OfficeConnection first = factory.fetchConnection(false);
+    assertSame(down, first);
+    factory.dropSlot(first);
+
+    OfficeConnection fetched = factory.fetchConnection(false);
+
+    assertSame(live, fetched);
+    assertEquals("the fetch left the dropped slot to the timer", 1, factory.droppedCount());
+    factory.repositConnection(fetched);
+  }
+
+  @Test
+  public void theTimerPutsADroppedSlotBackWithoutARequest() throws Exception {
+    ScriptedOfficeConnection connection = new ScriptedOfficeConnection(false);
+    OfficeConnectionFactory factory =
+        OfficeConnectionFactory.forTest(Collections.singletonList(connection));
+    factory.dropSlot(factory.fetchConnection(false));
+    assertEquals(1, factory.droppedCount());
+
+    factory.startRecovery(20);
+    try {
+      long end = System.nanoTime() + 5_000_000_000L;
+      while (factory.droppedCount() > 0 && System.nanoTime() < end) {
+        Thread.sleep(10);
+      }
+      assertEquals(0, factory.droppedCount());
+      assertEquals(1, factory.waiting());
+    } finally {
+      factory.shutdown(false);
+    }
+  }
+
+  @Test
   public void wedgedProbeDropsTheSlot() {
     ScriptedOfficeConnection connection = new ScriptedOfficeConnection(false);
     connection.setHangProbe(true);
