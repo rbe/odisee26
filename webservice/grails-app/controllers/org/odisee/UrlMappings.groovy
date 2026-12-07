@@ -3,10 +3,10 @@ package org.odisee
 class UrlMappings {
 
     static mappings = {
-        '/'(view: '/index')
+        // No view file exists. With these two mappings the servlet container writes its error page.
+        // Without the mapping of 404, an unknown path gets status 404 and an empty body.
         '500'(view: '/error')
         '404'(view: '/notFound')
-        // Odisee
         '/ready'(controller: 'ready', action: 'index')
         '/template/$name'(controller: 'template', action: 'show', method: 'GET')
         '/document/generate'(controller: 'document', action: 'generate')

@@ -9,12 +9,7 @@ Run `make help` for the local stack, the tests, and a GitHub image.
 
 JDK 21, Gradle 8.14.5, and Grails 7.2.4. LibreOffice UNO is `org.libreoffice:libreoffice` 26.2.2 from Maven Central (the current 26.2 still line published there).
 
-```bash
-export JAVA_HOME=/path/to/jdk-21
-./gradlew build
-```
-
-`build` compiles every module, runs the unit tests, and writes:
+`make build` compiles every module and writes:
 
 `build/distributions/odisee-2.6.0-linux-x86_64.zip`
 
@@ -24,9 +19,7 @@ CI is one workflow, `.github/workflows/ci.yml`. Each job checks out, moves artif
 
 Podman tasks are not part of `build`. They need a local Podman service. `:webservice:startStack` builds the service image (Ubuntu 26.04, OpenJDK 21, headless LibreOffice Writer, Calc, and Impress) and starts `odisee`, `minio`, and `keycloak` with `podman compose` from `webservice/src/main/container/compose.yaml`. Odisee listens on port 8080, MinIO on 9000, and Keycloak on 8180. `:webservice:libreOfficeTest` builds the test image at `webservice/src/test/container/libreoffice`. `:webservice:minioTest` starts a throwaway MinIO and stores one object. `:webservice:test` does not start a container.
 
-The local project version is `2.6.0`. The published version is the nearest `vMAJOR.MINOR.PATCH` tag, without the `v`, plus the Actions run number. A tag `v2.6.0` and run `42` publish `2.6.0-42`. A missing tag fails the publish. The workflow does not create a git tag, and a tag push does not publish.
-
-GitHub Actions runs on `ubuntu-26.04`. Publish runs on the default branch, and when someone starts `publish-container` or `publish-github` by hand. One manifest lists `linux/amd64` and `linux/arm64`. There is no `darwin` image. The LibreOffice layer stays cached; `application.jar` is copied after it. The image copies named files and leaves out `.claude/`, `CLAUDE.md`, and `docs/`. The default branch pushes `<version>-<run>` and `latest`. A manual run from any other ref pushes `<version>-<run>` only. A manual run of another ref does not delete published versions. It does not move `latest`, and cleanup deletes nothing. On the default branch, a publish keeps that run and the next-lower run on the same version line. A version that still carries `latest`, or any tag other than `<version>-<run>`, stays. The first publish is private until the package is set public.
+The publish and version rules are in [docs/pipeline-rules.md](docs/pipeline-rules.md). A published version has the shape `2.6.0-<run>`.
 
 ```bash
 podman pull ghcr.io/rbe/odisee26:2.6.0-<run>

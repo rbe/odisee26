@@ -13,7 +13,7 @@
 # `make stack` runs `./gradlew :webservice:startStack`.
 # It builds the local image and starts odisee on 8080, MinIO on 9000, and Keycloak on 8180.
 # IntelliJ can run the stack Gradle task (`startStack`) from the Odisee group.
-# HTTP files in webservice/src/test/resources/intellij/ POST to localhost:8080 and do not send a bearer token.
+# The 2 HTTP files in webservice/src/test/resources/intellij/ POST to localhost:8080 and send the bearer token of the variable token.
 #
 # `make user` runs `odictl user` inside the odisee container of `make stack`.
 # NAME defaults to press.
@@ -26,52 +26,30 @@
 #
 # `make token` reads CLIENT_ID and CLIENT_SECRET from the environment.
 # A missing value fails with one line.
-# The request is:
-#   curl -s -X POST http://127.0.0.1:8180/realms/odisee/protocol/openid-connect/token \
-#     -d grant_type=client_credentials \
-#     -d client_id=$CLIENT_ID \
-#     -d client_secret=$CLIENT_SECRET
 #
 # GitHub image and zip:
 # The workflow is CI, `.github/workflows/ci.yml`. Each job runs the make target with its name.
-# The published version is the nearest vMAJOR.MINOR.PATCH tag, without the v, plus the Actions run number.
-# A tag v2.6.0 and run 42 publish 2.6.0-42. The shape is 2.6.0-<run>. A missing tag fails the publish. The workflow does not create a git tag.
-# A push of the tag does not publish. After tagging, run publish-container or publish-github from the Actions tab.
-# A push to the default branch publishes only when the repository variable AUTO_PUBLISH is true.
-# The default branch pushes that version and latest.
-# A manual run from any other ref pushes the version only. latest is not moved by a branch run, and cleanup deletes nothing.
+# The publish and version rules are in docs/pipeline-rules.md.
 # make pull VERSION=2.6.0-42
 # make run VERSION=2.6.0-42
-# make pull is podman pull $(IMAGE):$(VERSION). IMAGE is ghcr.io/rbe/odisee26.
-# make run is podman run -it -p 8080:8080 $(IMAGE):$(VERSION).
-# VERSION is required. An example is 2.6.0-42.
+# VERSION is required. IMAGE is ghcr.io/rbe/odisee26.
 # The image copies named files. It excludes .claude/, CLAUDE.md, and docs/.
 #
 # JUnit:
 # make test runs the unit tests. It does not start a container.
-# The Gradle line is ./gradlew :webservice:test :clients:client-java:test :oxt:test :test
-# make test-office runs :webservice:libreOfficeTest: GenerationBasisTest and InstructionPathsTest.
-# make test-minio runs :webservice:minioTest.
-# make test-java runs :clients:client-java:javaClientOfficeTest.
+# make test-office runs GenerationBasisTest and InstructionPathsTest against LibreOffice.
+# make test-minio stores one object in MinIO and reads it back.
+# make test-java runs the Java client against a local server and LibreOffice.
 # make ci runs setup, build, test, and report. It does not publish and it does not run test-java.
 # The CI job test runs make test, then make integration (test-java and test-office), so both gate a publish.
 # The JUnit targets test-office, test-minio, and test-java start their own containers.
 # They do not use the compose stack from make stack.
 #
 # Stop and remove:
-# make stop runs ./gradlew :webservice:stopOdisee.
-# It stops odisee-lo-test (startLibreOffice) and odisee-minio-test (startMinio),
-# and it stops the compose project odisee
-# (services odisee, minio, and keycloak).
-# make rm runs ./gradlew :webservice:removeOdiseeContainers.
-# It removes the test containers with podman rm -f and removes the stack with
-# podman compose down. A missing container is success. The compose volumes stay.
-# make clean-images runs ./gradlew :webservice:cleanOdiseeImages.
-# That removes the containers first, then the images those commands built or pulled:
-# odisee-libreoffice-test:local, odisee-office:local, the MinIO image and the Keycloak image that
-# compose.yaml names, and the service image startStack builds
-# (odisee/odisee and odisee/webservice at the project version).
-# A missing image is success. Other images on the machine stay.
+# make stop stops the test containers and the compose project odisee.
+# make rm removes them. The compose volumes stay.
+# make clean-images removes them and the images that these targets built or pulled.
+# A missing container or image is success. Other images on the machine stay.
 #
 # setup:
 # make setup resolves Gradle dependencies. Gradle runs in Podman with JDK 21 (gradle/Containerfile).

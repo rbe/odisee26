@@ -216,6 +216,33 @@ public class OdiseeClientLocalTest {
     assertEquals(before, filesUnder(output));
   }
 
+  @Test
+  public void theRootPathIsNotFound() throws Exception {
+    assertNotFound(get("/"));
+  }
+
+  @Test
+  public void anUnknownPathIsNotFound() throws Exception {
+    assertNotFound(get("/no-such-path"));
+  }
+
+  /** No view file exists, so the servlet container writes its own page for status 404. */
+  private static void assertNotFound(final HttpResponse<String> response) {
+    assertEquals(response.body(), 404, response.statusCode());
+    assertTrue(response.body(), response.body().contains("HTTP Status 404"));
+  }
+
+  /** A GET with the bearer token on a path below the context path of the service. */
+  private static HttpResponse<String> get(final String path) throws Exception {
+    final String base = generateUrl.substring(0, generateUrl.indexOf("/document/generate"));
+    final HttpRequest request =
+        HttpRequest.newBuilder(URI.create(base + path))
+            .header("Authorization", "Bearer " + accessToken)
+            .GET()
+            .build();
+    return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+  }
+
   private static byte[] generate(
       final String template, final OutputFormat format, final String value) {
     final OdiseeClient client = OdiseeClient.bearer(generateUrl, accessToken);
