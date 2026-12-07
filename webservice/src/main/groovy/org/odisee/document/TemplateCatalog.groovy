@@ -65,7 +65,10 @@ final class TemplateCatalog {
         ])
     }
 
-    private static Map readInventory(Path file) {
+    /**
+     * Reads the user fields, bookmarks, and tables of a template file. An unreadable file is HTTP 422.
+     */
+    static Map readInventory(Path file) {
         ZipFile zip = null
         try {
             zip = new ZipFile(file.toFile())

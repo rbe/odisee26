@@ -103,6 +103,15 @@ A host listed for one user does not allow another user's callback.
 A URL whose host is off that user's list does not get a POST.
 The host must be a public external host. Loopback, link-local, private, and internal names are rejected.
 
+=== Templates
+
+`POST /template/{name}` uploads a Writer, Calc, or Impress template for the caller.
+The body is the file itself, for example `curl --data-binary @Invoice.ott`.
+Odisee stores it as the next revision, `var/user/{user}/template/{name}/rev/{N}.ott`.
+An upload never replaces an older revision. A request without a revision uses the newest one.
+The answer is HTTP 201 with the same JSON as `GET /template/{name}`: the fields, the bookmarks, the tables, and the revisions.
+A file that is not an ODF template is HTTP 422. A body over 10 MiB is HTTP 413. An empty body is HTTP 400.
+
 === Instructions
 
 Writer, Calc, and Impress have separate instruction sets.

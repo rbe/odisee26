@@ -9,6 +9,7 @@ class UrlMappings {
         '404'(view: '/notFound')
         '/ready'(controller: 'ready', action: 'index')
         '/template/$name'(controller: 'template', action: 'show', method: 'GET')
+        '/template/$name'(controller: 'template', action: 'upload', method: 'POST')
         '/document/generate'(controller: 'document', action: 'generate')
         "/document/generate/$id?"(controller: 'document', action: 'generate')
         '/document/jobs'(controller: 'document', action: 'submitJob', method: 'POST')

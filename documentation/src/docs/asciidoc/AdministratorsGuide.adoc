@@ -186,7 +186,7 @@ instance name (`odi2` -> `odi3`) and increment the port number (`2002`
 
 Odisee can be controlled through `odictl`.
 
-Management is `odictl` only.
+Management is `odictl` only, with one exception: a logged-in user uploads a template with `POST /template/{name}`.
 `odictl` stays bash.
 Bash is always installed in the Odisee service image.
 Product HTTP stays generate, jobs, templates, and `/ready`.
@@ -195,6 +195,9 @@ It prints the client id and secret.
 A bad name fails.
 An existing user fails.
 There is no password file.
+`odictl templates USER DIRECTORY` copies each `.ott`, `.ots`, and `.otp` file of `DIRECTORY` into `var/user/USER/template`.
+It skips a file name that is there already and prints one line for each file.
+It creates the template directory when it is missing.
 `odictl callback-host USER HOST` appends `username host` to `$ODISEE_HOME/etc/callback-hosts`.
 A host listed for one user does not allow another user's callback.
 The host must be a public external host. Loopback, link-local, private, and internal names are rejected.
