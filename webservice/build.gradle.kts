@@ -122,6 +122,49 @@ tasks.register<Exec>("buildLibreOfficeImage") {
     commandLine(podmanExecutable, "build", "-t", "odisee-libreoffice-test:local", ".")
 }
 
+fun shellQuote(text: String): String = "'" + text.replace("'", "'\\''") + "'"
+
+val podmanBin = shellQuote(podmanExecutable)
+
+// Shell functions for the ready check of a started container.
+val readyFunctions = """
+    port_open() {
+        bash -c "echo >/dev/tcp/127.0.0.1/${'$'}1" 2>/dev/null
+    }
+    # http_ok URL PORT: curl or python3 asks the URL. Without both, an open port counts.
+    http_ok() {
+        if command -v curl >/dev/null 2>&1; then
+            curl -fsS "${'$'}1" >/dev/null 2>&1
+        elif command -v python3 >/dev/null 2>&1; then
+            python3 -c 'import sys, urllib.request; urllib.request.urlopen(sys.argv[1], timeout=2)' "${'$'}1" 2>/dev/null
+        else
+            port_open "${'$'}2"
+        fi
+    }
+""".trimIndent()
+
+// The one shape of a task that starts a container: run the start commands, ask the
+// ready check once per second, and after the last second print the diagnosis and fail.
+fun startAndWait(
+    start: String,
+    ready: String,
+    seconds: Int,
+    failure: String,
+    diagnosis: List<String>,
+): List<String> {
+    val script = listOf(
+        "set -eu",
+        readyFunctions,
+        start.trimIndent(),
+        "for i in ${'$'}(seq 1 $seconds); do",
+        "if ${ready.trimIndent()}; then exit 0; fi",
+        "sleep 1",
+        "done",
+        "echo ${shellQuote(failure)} >&2",
+    ) + diagnosis.map { "$it >&2 || true" } + "exit 1"
+    return listOf("bash", "-lc", script.joinToString("\n"))
+}
+
 tasks.register<Exec>("startLibreOffice") {
     group = "Odisee"
     description = "Run LibreOffice in Podman on port 2002, with ODISEE_HOME mounted at the same path"
@@ -130,38 +173,34 @@ tasks.register<Exec>("startLibreOffice") {
     doFirst {
         homeProvider.get().asFile.mkdirs()
     }
-    val homePath = odiseeTestHome.get().asFile.absolutePath
-    val podmanBin = "'" + podmanExecutable.replace("'", "'\\''") + "'"
+    val home = shellQuote(odiseeTestHome.get().asFile.absolutePath)
     commandLine(
-        "bash",
-        "-lc",
-        """
-        set -eu
-        home='$homePath'
-        mkdir -p "${'$'}home"
-        $podmanBin rm -f odisee-lo-test >/dev/null 2>&1 || true
-        # Publish the port. --network host stays inside the Podman machine on macOS,
-        # so 127.0.0.1:2002 on the Mac never opens. The home is mounted at the same
-        # path so the file URL the server sends is the file LibreOffice opens.
-        $podmanBin run -d --name odisee-lo-test \
-            -p 127.0.0.1:2002:2002 \
-            -v "${'$'}home:${'$'}home" \
-            odisee-libreoffice-test:local
-        # Podman accepts a connection on the published port before soffice listens.
-        # So ask inside the container first, then ask the published port.
-        for i in ${'$'}(seq 1 90); do
-            if $podmanBin exec odisee-lo-test bash -c 'exec 3<>/dev/tcp/127.0.0.1/2002' 2>/dev/null \
-                && { python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",2002),2); s.close()' 2>/dev/null \
-                    || nc -z 127.0.0.1 2002 2>/dev/null; }; then
-                exit 0
-            fi
-            sleep 1
-        done
-        echo 'LibreOffice did not open port 2002' >&2
-        $podmanBin ps -a --filter name=odisee-lo-test >&2 || true
-        $podmanBin logs odisee-lo-test >&2 || true
-        exit 1
-        """.trimIndent(),
+        startAndWait(
+            // Publish the port. --network host stays inside the Podman machine on macOS,
+            // so 127.0.0.1:2002 on the Mac never opens. The home is mounted at the same
+            // path so the file URL the server sends is the file LibreOffice opens.
+            start = """
+                mkdir -p $home
+                $podmanBin rm -f odisee-lo-test >/dev/null 2>&1 || true
+                $podmanBin run -d --name odisee-lo-test \
+                    -p 127.0.0.1:2002:2002 \
+                    -v $home:$home \
+                    odisee-libreoffice-test:local
+            """,
+            // Podman accepts a connection on the published port before soffice listens.
+            // So ask inside the container first, then ask the published port.
+            ready = """
+                $podmanBin exec odisee-lo-test bash -c 'exec 3<>/dev/tcp/127.0.0.1/2002' 2>/dev/null \
+                    && { python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",2002),2); s.close()' 2>/dev/null \
+                        || nc -z 127.0.0.1 2002 2>/dev/null; }
+            """,
+            seconds = 90,
+            failure = "LibreOffice did not open port 2002",
+            diagnosis = listOf(
+                "$podmanBin ps -a --filter name=odisee-lo-test",
+                "$podmanBin logs odisee-lo-test",
+            ),
+        ),
     )
 }
 
@@ -182,34 +221,22 @@ val minioImage = composeImage("minio")
 tasks.register<Exec>("startMinio") {
     group = "Odisee"
     description = "Run MinIO in Podman on 127.0.0.1:9000 for minioTest"
-    val podmanBin = "'" + podmanExecutable.replace("'", "'\\''") + "'"
-    val image = minioImage
     commandLine(
-        "bash",
-        "-lc",
-        """
-        set -eu
-        $podmanBin rm -f odisee-minio-test >/dev/null 2>&1 || true
-        $podmanBin run -d --name odisee-minio-test \
-            -p 127.0.0.1:9000:9000 \
-            -e MINIO_ROOT_USER=odisee \
-            -e MINIO_ROOT_PASSWORD=odisee-secret \
-            $image \
-            server /tmp/minio --console-address :9001
-        for i in ${'$'}(seq 1 60); do
-            if command -v curl >/dev/null 2>&1; then
-                curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null && exit 0
-            elif command -v python3 >/dev/null 2>&1; then
-                python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:9000/minio/health/live", timeout=2)' && exit 0
-            elif bash -c 'echo >/dev/tcp/127.0.0.1/9000' 2>/dev/null; then
-                exit 0
-            fi
-            sleep 1
-        done
-        echo 'MinIO did not open http://127.0.0.1:9000/minio/health/live' >&2
-        $podmanBin logs odisee-minio-test >&2 || true
-        exit 1
-        """.trimIndent(),
+        startAndWait(
+            start = """
+                $podmanBin rm -f odisee-minio-test >/dev/null 2>&1 || true
+                $podmanBin run -d --name odisee-minio-test \
+                    -p 127.0.0.1:9000:9000 \
+                    -e MINIO_ROOT_USER=odisee \
+                    -e MINIO_ROOT_PASSWORD=odisee-secret \
+                    $minioImage \
+                    server /tmp/minio --console-address :9001
+            """,
+            ready = "http_ok http://127.0.0.1:9000/minio/health/live 9000",
+            seconds = 60,
+            failure = "MinIO did not open http://127.0.0.1:9000/minio/health/live",
+            diagnosis = listOf("$podmanBin logs odisee-minio-test"),
+        ),
     )
 }
 
@@ -288,40 +315,22 @@ tasks.register<Exec>("startStack") {
     group = "Odisee"
     description = "Build the Odisee image and start odisee, minio, and keycloak. Not part of the default build."
     dependsOn("buildOdiseeImage")
-    val podmanBin = "'" + podmanExecutable.replace("'", "'\\''") + "'"
-    val composeDir = file("src/main/container").absolutePath.replace("'", "'\\''")
-    val imageVersion = version.toString().replace("'", "'\\''")
+    val compose = "$podmanBin compose -p odisee -f ${shellQuote(file("src/main/container/compose.yaml").absolutePath)}"
     commandLine(
-        "bash",
-        "-lc",
-        """
-        set -eu
-        export VERSION='$imageVersion'
-        $podmanBin compose -p odisee -f '$composeDir/compose.yaml' up -d
-        for i in ${'$'}(seq 1 180); do
-            minio=0
-            keycloak=0
-            ready=0
-            if command -v curl >/dev/null 2>&1; then
-                curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null && minio=1 || true
-                curl -fsS http://127.0.0.1:8180/realms/odisee/.well-known/openid-configuration >/dev/null && keycloak=1 || true
-                code=${'$'}(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/odisee/ready || true)
-                if [ "${'$'}code" = 200 ]; then ready=1; fi
-            elif bash -c 'echo >/dev/tcp/127.0.0.1/8080' 2>/dev/null \
-                && bash -c 'echo >/dev/tcp/127.0.0.1/9000' 2>/dev/null \
-                && bash -c 'echo >/dev/tcp/127.0.0.1/8180' 2>/dev/null; then
-                exit 0
-            fi
-            if [ "${'$'}minio" = 1 ] && [ "${'$'}keycloak" = 1 ] && [ "${'$'}ready" = 1 ]; then
-                exit 0
-            fi
-            sleep 1
-        done
-        echo 'odisee, minio, or keycloak did not become ready' >&2
-        $podmanBin compose -p odisee -f '$composeDir/compose.yaml' ps >&2 || true
-        $podmanBin compose -p odisee -f '$composeDir/compose.yaml' logs --tail 80 >&2 || true
-        exit 1
-        """.trimIndent(),
+        startAndWait(
+            start = """
+                export VERSION=${shellQuote(version.toString())}
+                $compose up -d
+            """,
+            ready = """
+                http_ok http://127.0.0.1:9000/minio/health/live 9000 \
+                    && http_ok http://127.0.0.1:8180/realms/odisee/.well-known/openid-configuration 8180 \
+                    && http_ok http://127.0.0.1:8080/odisee/ready 8080
+            """,
+            seconds = 180,
+            failure = "odisee, minio, or keycloak did not become ready",
+            diagnosis = listOf("$compose ps", "$compose logs --tail 80"),
+        ),
     )
 }
 
