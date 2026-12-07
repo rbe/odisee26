@@ -1,14 +1,14 @@
 ---
 id: H-2026-12-07-batch-3-small-rows
-title: Batch 3, rows 14, 6, and 3 of the service rows
+title: Batch 3, the rows that the owner answered with do
 status: closed
-adrs: [ADR-0001, ADR-0005]
-skills: [r-develop, r-review, r-jvm, r-record]
+adrs: [ADR-0001, ADR-0002, ADR-0005, ADR-0006, ADR-0007]
+skills: [r-develop, r-review, r-jvm, r-record, r-security]
 roadmap: [W-27, W-28, W-29, W-30, W-31, W-32]
 proposals: []
 ---
 
-# Batch 3, rows 14, 6, and 3 of the service rows
+# Batch 3, the rows that the owner answered with do
 
 ## Plan
 
@@ -16,7 +16,7 @@ proposals: []
 
 ## Develop
 
-Row 14: `OdiseeJaxbHelper` keeps one `JAXBContext` per package. Row 6: `RequestService.refreshPool` asks `OdiinstReloader.changed` first and reads `etc/odiinst` only when the time stamp or the size differs, or when the time stamp is younger than 2 seconds. Row 3: `Compression.readLimited` returns a body without gzip as read, and `RequestSchema.validate` validates a document in the v2 namespace without a copy. Each row has tests.
+Row 14: `OdiseeJaxbHelper` keeps one `JAXBContext` per package. Row 6: `RequestService.refreshPool` asks `OdiinstReloader.changed` first and reads `etc/odiinst` only when the time stamp or the size differs, or when the time stamp is younger than 2 seconds. Row 3: `Compression.readLimited` returns a body without gzip as read, and `RequestSchema.validate` validates a document in the v2 namespace without a copy. Row 1: `OdiseeXmlCategory.toDocument` takes the parsed request, and the request XML is a file only where the request folder stays. Row 12: a timer puts dropped office slots back. Row 16: `PublicAddress` is the one address rule. Row 17: the LibreOffice test image is built from the stage `office` of the service image. Row 9: `WriterContainers` and a direct cell access cut the calls per table cell. Each row has tests, row 17 is proven by the office tests.
 
 ## Review
 
