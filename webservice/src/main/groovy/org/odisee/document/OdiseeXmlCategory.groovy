@@ -37,6 +37,7 @@ import org.odisee.writer.OOoDocumentCategory
 import org.odisee.writer.OOoFieldCategory
 import org.odisee.writer.OOoImageCategory
 import org.odisee.writer.OOoTextTableCategory
+import org.odisee.writer.WriterContainers
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -114,15 +115,11 @@ class OdiseeXmlCategory {
                 switch (ufName) {
                 // A text table; coordinates
                     case { it ==~ /.*\$.*/ || it ==~ /.*\!.*/ }:
-                        use(OOoTextTableCategory) {
-                            t[ufName] = ufContent
-                        }
+                        OOoTextTableCategory.setInTables(WriterContainers.of(arg, t).textTables(), ufName, ufContent)
                         break
                 // Everything else is a variable
                     default:
-                        use(OOoFieldCategory) {
-                            t[ufName] = ufContent
-                        }
+                        OOoFieldCategory.setUserFieldContent(t, WriterContainers.of(arg, t).textFieldMasters(), ufName, ufContent)
                 }
             }, [post: [name: userfield.'@post-macro'.toString()]]
         }
@@ -141,9 +138,7 @@ class OdiseeXmlCategory {
         Profile.time "OOoTextTableCategory.processTexttable(${target})", {
             OdiseeXmlCategory.processInstruction template, { t ->
                 String ttContent = texttable.text()?.toString() ?: ''
-                use(OOoTextTableCategory) {
-                    t[target] = ttContent
-                }
+                OOoTextTableCategory.setInTables(WriterContainers.of(arg, t).textTables(), target, ttContent)
             }, [post: [name: texttable.'@post-macro'.toString()]]
         }
     }
