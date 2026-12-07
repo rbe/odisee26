@@ -39,6 +39,13 @@ final class Compression {
 
     static byte[] readLimited(InputStream input, int maxCompressed, int maxPlain) {
         final byte[] raw = readAtMost(input, maxCompressed, 'Compressed request')
+        if (!isGzip(raw)) {
+            // The bytes are the body. A second copy is not needed.
+            if (raw.length > maxPlain) {
+                throw new OdiseeException("Request body exceeds ${maxPlain} bytes", OdiseeException.BAD_REQUEST)
+            }
+            return raw
+        }
         InputStream plain = null
         try {
             plain = decompress(new ByteArrayInputStream(raw))
@@ -48,6 +55,10 @@ final class Compression {
         } finally {
             plain?.close()
         }
+    }
+
+    private static boolean isGzip(byte[] raw) {
+        raw.length >= 2 && raw[0] == (byte) 0x1f && raw[1] == (byte) 0x8b
     }
 
     /**
