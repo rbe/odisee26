@@ -387,6 +387,29 @@ There is no HTTP admin route.
 
 `./gradlew :webservice:test` does not start Keycloak.
 
+=== OrgMe subsystem
+
+OrgMe starts Odisee in its pod with two variables (rule 12 of `rbe/orgme-contract`).
+
+`ORGME_SUBSYSTEM_DIR` names the data folder of Odisee.
+That folder is `var`: `user/`, `tmp/`, and `deploy/` are in it.
+`ODISEE_HOME` keeps the program, `bin/`, and `etc/`, so `etc/odiinst` still lists the office instances.
+Odisee then listens with plain HTTP on `127.0.0.1:8080`.
+That wins over `SERVER_PORT`, `SERVER_ADDRESS`, and a TLS setting.
+The context path stays `/odisee`, so OrgMe calls `http://127.0.0.1:8080/odisee`.
+
+`ORGME_TOKEN_FILE` names the token file.
+If the file is missing, Odisee writes a new token of 64 hexadecimal characters with mode 0600 at start.
+If another user can read or write the file, Odisee does not start, and the log names the file.
+`Authorization: Bearer <token>` with that token logs in as the user `orgme`.
+The templates of OrgMe are then under `user/orgme/template/` of the data folder.
+OpenID Connect tokens still work beside it.
+The start log names the data folder and the token file, never the token.
+
+`GET /odisee/health` answers `{"name":"odisee26","version":"...","contract":2}`. It needs a login.
+`shared/openapi.json` describes the routes for OrgMe.
+`make contract-check` checks that file against `rbe/orgme-contract`. It needs `DEPS_TOKEN`, because that package is private.
+
 === Web Server
 
 ==== Apache httpd

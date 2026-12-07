@@ -66,6 +66,22 @@ class OdiseePath {
     public static final String S_ETC_ODIINST = "etc/odiinst";
 
     /**
+     * The data folder that OrgMe gives a subsystem (rule 12 of rbe/orgme-contract).
+     */
+    public static final String S_ORGME_SUBSYSTEM_DIR = 'ORGME_SUBSYSTEM_DIR'
+
+    /**
+     * {@code ORGME_SUBSYSTEM_DIR}, or {@code null} when Odisee runs on its own.
+     * The environment wins over the system property of the same name.
+     */
+    public static final Path ORGME_SUBSYSTEM_DIR = subsystemDir(System.getenv(S_ORGME_SUBSYSTEM_DIR), System.getProperty(S_ORGME_SUBSYSTEM_DIR))
+
+    static Path subsystemDir(String envValue, String systemProperty) {
+        String value = envValue?.trim() ?: systemProperty?.trim()
+        value ? Paths.get(value).toAbsolutePath().normalize() : null
+    }
+
+    /**
      * Environment wins and is absolute. A missing or blank value is an {@link OdiseeException}.
      * Do not call {@code Path.of} on null.
      */
@@ -84,6 +100,17 @@ class OdiseePath {
     static {
         // ODISEE_HOME
         ODISEE_HOME = resolveHome(System.getenv(OdiseeConstant.S_ODISEE_HOME), System.getProperty(OdiseeConstant.S_ODISEE_HOME))
+        if (ORGME_SUBSYSTEM_DIR != null) {
+            useSubsystemDir(ORGME_SUBSYSTEM_DIR)
+        } else {
+            useHomeLayout()
+        }
+    }
+
+    /**
+     * On its own, {@code var}, {@code var/tmp}, and {@code var/deploy} are under {@code ODISEE_HOME}, unless their variables say otherwise.
+     */
+    static void useHomeLayout() {
         // ODISEE_DEPLOY
         String envOdiseeDeploy = System.getenv(OdiseeConstant.S_ODISEE_DEPLOY)
         if (envOdiseeDeploy) {
@@ -117,12 +144,32 @@ class OdiseePath {
         Files.createDirectories(ODISEE_TMP)
     }
 
+    /**
+     * Under OrgMe every data file is in the data folder: {@code var} is that folder, with {@code tmp} and {@code deploy} in it.
+     * {@code ODISEE_HOME} keeps the program and {@code etc}.
+     */
+    static void useSubsystemDir(Path dir) {
+        ODISEE_VAR = dir
+        ODISEE_USER = dir
+        ODISEE_TMP = dir.resolve('tmp')
+        ODISEE_DEPLOY = dir.resolve('deploy')
+        Files.createDirectories(ODISEE_TMP)
+        Files.createDirectories(ODISEE_DEPLOY)
+    }
+
     static void dumpEnv() {
         log.info 'Odisee environment variables:'
         log.info "  JAVA_HOME:     ${JAVA_HOME}"
         log.info "  Java Version:  ${System.getProperty('java.version')}"
         log.info "  ODISEE_HOME:   ${ODISEE_HOME}"
         log.info "  ODISEE_VAR:    ${ODISEE_VAR}"
+        if (ORGME_SUBSYSTEM_DIR != null) {
+            log.info "  OrgMe subsystem: data folder ${ORGME_SUBSYSTEM_DIR}, plain HTTP on 127.0.0.1:8080"
+        }
+        String tokenFile = System.getenv('ORGME_TOKEN_FILE') ?: System.getProperty('ORGME_TOKEN_FILE')
+        if (tokenFile) {
+            log.info "  OrgMe token file: ${tokenFile} (login as the user orgme)"
+        }
         if (ODISEE_DEBUG) {
             log.info "  ODISEE_DEBUG  =${ODISEE_DEBUG}"
         }

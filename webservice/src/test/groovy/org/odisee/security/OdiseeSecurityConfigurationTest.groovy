@@ -5,9 +5,12 @@ package org.odisee.security
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
+import groovy.test.GroovyAssert
 import groovy.test.GroovyTestCase
+import org.springframework.beans.factory.BeanCreationException
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Import
@@ -29,6 +32,8 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc
 import org.springframework.security.core.context.SecurityContextHolder
 
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 
 
 class OdiseeSecurityConfigurationTest extends GroovyTestCase {
@@ -40,6 +45,8 @@ class OdiseeSecurityConfigurationTest extends GroovyTestCase {
     private FakeMachineToken fake
 
     private String adaToken
+
+    private Path tokenDir
 
     @Override
     protected void setUp() {
@@ -55,6 +62,11 @@ class OdiseeSecurityConfigurationTest extends GroovyTestCase {
                 sub: 'bob',
                 user: 'carol'
         )
+        startContext()
+    }
+
+    private void startContext() {
+        context?.close()
         context = new AnnotationConfigWebApplicationContext()
         context.setServletContext(new MockServletContext())
         context.register(SecurityProbeConfig)
@@ -62,8 +74,18 @@ class OdiseeSecurityConfigurationTest extends GroovyTestCase {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(SecurityMockMvcConfigurers.springSecurity()).build()
     }
 
+    private String startWithOrgmeToken() {
+        tokenDir = Files.createTempDirectory('orgme-token')
+        Path file = tokenDir.resolve('token')
+        System.setProperty(OrgmeTokenFile.VARIABLE, file.toString())
+        startContext()
+        Files.readString(file).trim()
+    }
+
     @Override
     protected void tearDown() {
+        System.clearProperty(OrgmeTokenFile.VARIABLE)
+        tokenDir?.toFile()?.deleteDir()
         context?.close()
         fake?.stop()
         Files.deleteIfExists(OidcFile.location())
@@ -103,6 +125,57 @@ class OdiseeSecurityConfigurationTest extends GroovyTestCase {
                 .andExpect(status().isAccepted())
                 .andExpect(content().string('ada'))
         mvc.perform(get('/document/jobs/abc').header('Authorization', "Bearer ${adaToken}")).andExpect(status().isOk())
+    }
+
+    void testNoLoginAnswersTheErrorBodyAndTheBearerChallenge() {
+        mvc.perform(get('/health'))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string('WWW-Authenticate', 'Bearer'))
+                .andExpect(content().string('{"error":"Authentication required"}'))
+    }
+
+    void testTheOrgmeTokenLogsInAsTheUserOrgme() {
+        String token = startWithOrgmeToken()
+
+        mvc.perform(post('/document/generate').header('Authorization', "Bearer ${token}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(OrgmeTokenFile.USER))
+        mvc.perform(get('/health').header('Authorization', "Bearer ${token}"))
+                .andExpect(status().isOk())
+    }
+
+    void testWithTheOrgmeTokenFileTheOpenIdConnectLoginStillWorks() {
+        startWithOrgmeToken()
+
+        mvc.perform(post('/document/generate').header('Authorization', "Bearer ${adaToken}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string('ada'))
+        mvc.perform(get('/ready')).andExpect(status().isOk())
+    }
+
+    void testAWrongOrgmeTokenIs401() {
+        String token = startWithOrgmeToken()
+
+        mvc.perform(get('/health').header('Authorization', "Bearer ${token}x"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string('WWW-Authenticate', 'Bearer'))
+                .andExpect(content().string('{"error":"Authentication required"}'))
+        mvc.perform(get('/health')).andExpect(status().isUnauthorized())
+    }
+
+    void testAnOpenTokenFileStopsTheStart() {
+        tokenDir = Files.createTempDirectory('orgme-token')
+        Path file = tokenDir.resolve('token')
+        Files.writeString(file, 'a' * 64 + '\n')
+        Files.setPosixFilePermissions(file, PosixFilePermissions.fromString('rw-r--r--'))
+        System.setProperty(OrgmeTokenFile.VARIABLE, file.toString())
+        Throwable error = GroovyAssert.shouldFail(BeanCreationException) {
+            startContext()
+        }
+        while (error.cause != null && !(error instanceof IllegalStateException)) {
+            error = error.cause
+        }
+        assertTrue(error.message.contains('Set its mode to 0600'))
     }
 
     void testUiClientUsesTheLoggedInUsername() {
@@ -158,6 +231,11 @@ class OdiseeSecurityConfigurationTest extends GroovyTestCase {
         @GetMapping('/document/jobs/{id}')
         String showJob() {
             'job'
+        }
+
+        @GetMapping('/health')
+        String health() {
+            caller()
         }
     }
 

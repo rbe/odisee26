@@ -30,6 +30,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | office instance | One running LibreOffice process (`soffice`) that Odisee connects to through UNO. | `none` |
 | office pool | The set of connections to the office instances that Odisee shares between requests. | `webservice/src/main/java/org/odisee/ooo/connection/` |
 | OpenID Connect | The login standard that Odisee uses: a client gets a bearer token from Keycloak and sends it with each request. | `webservice/src/main/groovy/org/odisee/security/` |
+| OrgMe token file | The file that `ORGME_TOKEN_FILE` names; its token logs in as the user `orgme`, beside OpenID Connect. | `webservice/src/main/groovy/org/odisee/security/OrgmeTokenFile.groovy` |
 | Podman | The only container engine of this project; every Make target runs its tools in a Podman container. | `none` |
 | pre-push hook | The Git hook that `make git-hooks` installs; it refuses a push unless `make gates` passed on the same files. | `.claude/skills/r-project-setup/contract.mk` |
 | publish | The CI jobs `publish-container` and `publish-github`, which push the image to `ghcr.io/rbe/odisee26` and attach the Linux zip to a GitHub release. | `.github/workflows/ci.yml` |

@@ -73,7 +73,10 @@ The v3 namespace and the v2.6 namespace are HTTP 400.
 `template/@outputFormat` applies when `output` is absent.
 `format/options/option` carries name/value pairs such as `pdf-version`, `tagged`, and `watermark`.
 The `.pdfa` suffix remains the PDF/A fallback when the request did not set a PDF version.
-The body of a failed request is plain text: the schema message.
+The body of a failed request is JSON: `{"error": "<text>"}`.
+Below 500 the text is the message, for example the schema message.
+A 500 or 503 answer has a fixed text and no internal message.
+A request without a login gets 401 and the header `WWW-Authenticate: Bearer`.
 
 A `DOCTYPE` is rejected.
 External entities are not read.
@@ -93,6 +96,8 @@ Either limit is HTTP 400.
 `POST /document/jobs` returns HTTP 202 and a job id.
 `GET /document/jobs/{id}` returns `status`, `failedInstruction`, and `file`.
 Jobs are private to the caller.
+`GET /jobs/{id}` returns the job state of the OrgMe contract: `id`, `state` (`queued`, `running`, `done`, or `failed`), `progress` (always `null`), `result`, and `error`.
+When the job is `done`, `result` names `filename`, `document` (the path of `GET /document/jobs/{id}`), `bucket`, and `key`.
 A job is the file `var/user/{name}/jobs/{id}.json`.
 Odisee deletes a job and its directory `var/user/{name}/output/{id}/` 7 days after the last change of the job. After that, `GET /document/jobs/{id}` is HTTP 404.
 A callback is a query parameter on `POST /document/jobs`.
