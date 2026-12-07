@@ -112,6 +112,89 @@ class UnoInstructionFailureTest extends GroovyTestCase {
         assertEquals(['hello-cell'], written)
     }
 
+    void testACellThatExistsIsSetWithoutACountOfRowsAndColumns() {
+        List<String> calls = []
+        XCell cellText = proxy([XCell, XText]) { method, args ->
+            calls << method.name
+            null
+        }
+        XTextTable table = proxy([XTextTable, XCellRange]) { method, args ->
+            calls << method.name
+            method.name == 'getCellByPosition' ? cellText : null
+        }
+        int tableRequests = 0
+        XNameAccess tableAccess = nameAccessProxy([XNameAccess], [Tabelle1: table])
+        XComponent component = proxy([XComponent, XTextDocument, XTextTablesSupplier]) { method, args ->
+            if (method.name == 'getTextTables') {
+                tableRequests++
+                return tableAccess
+            }
+            null
+        }
+        Map arg = [:]
+
+        ['A1', 'B2', 'C3'].each { String coordinate ->
+            def texttable = new XmlSlurper().parseText("<texttable name=\"Tabelle1\" coordinate=\"${coordinate}\">x</texttable>")
+            OdiseeXmlCategory.processTexttable(component, arg, texttable)
+        }
+
+        assertEquals(['getCellByPosition', 'setString'] * 3, calls)
+        assertEquals('one document asks for its text tables once', 1, tableRequests)
+    }
+
+    void testACellThatDoesNotExistExtendsTheTable() {
+        List<String> calls = []
+        boolean extended = false
+        XCell cellText = proxy([XCell, XText]) { method, args -> null }
+        XTableRows rows = proxy([XTableRows]) { method, args ->
+            if (method.name == 'insertByIndex') {
+                calls << "insertByIndex(${args[0]}, ${args[1]})".toString()
+                extended = true
+            }
+            method.name == 'getCount' ? 2 : null
+        }
+        XTextTable table = proxy([XTextTable, XCellRange]) { method, args ->
+            if (method.name == 'getRows') return rows
+            if (method.name == 'getCellByPosition') {
+                if (!extended) {
+                    throw new com.sun.star.lang.IndexOutOfBoundsException('no such row')
+                }
+                return cellText
+            }
+            null
+        }
+        XComponent component = tableComponent([Tabelle1: table])
+        def texttable = new XmlSlurper().parseText('<texttable name="Tabelle1" coordinate="A4">x</texttable>')
+
+        OdiseeXmlCategory.processTexttable(component, [:], texttable)
+
+        assertEquals(['insertByIndex(2, 2)'], calls)
+    }
+
+    void testOneDocumentAsksForItsFieldMastersOnce() {
+        Map<String, Object> values = [:]
+        int masterRequests = 0
+        XNameAccess masterAccess = nameAccessProxy([XNameAccess],
+                ['com.sun.star.text.FieldMaster.User.Hallo': new Any(new Type(XPropertySet), propertySet(values))])
+        XComponent component = proxy([XComponent, XTextDocument, XTextFieldsSupplier]) { method, args ->
+            if (method.name == 'getTextFieldMasters') {
+                masterRequests++
+                return masterAccess
+            }
+            null
+        }
+        Map arg = [:]
+
+        ['one', 'two'].each { String value ->
+            def userfield = new XmlSlurper().parseText("<userfield name=\"Hallo\">${value}</userfield>")
+            OdiseeXmlCategory.processUserfield(component, arg, userfield)
+        }
+
+        assertEquals('two', values.Content)
+        assertEquals(1, masterRequests)
+        assertNotSame(WriterContainers.of([:], component), WriterContainers.of(arg, component))
+    }
+
     void testMissingAutotextGroupFailsWith422() {
         XComponent component = autotextComponent([:], [:])
         try {

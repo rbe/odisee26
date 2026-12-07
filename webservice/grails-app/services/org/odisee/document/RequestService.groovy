@@ -24,6 +24,7 @@ import org.springframework.beans.factory.InitializingBean
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
 
 class RequestService implements InitializingBean {
 
@@ -53,6 +54,10 @@ class RequestService implements InitializingBean {
                     'Cannot setup Office connection factory, please check instance configuration',
                     new OdiseeServerException('No odiinst found'))
         }
+        final BasicFileAttributes attributes = odiinstReloader.changed(odiinstPath)
+        if (attributes == null) {
+            return
+        }
         final String text = odiinstPath.toFile().getText(OdiseeConstant.S_UTF8)
         final Map groups
         try {
@@ -62,11 +67,13 @@ class RequestService implements InitializingBean {
                     'Cannot setup Office connection factory, please check instance configuration', e)
         }
         if (groups == null) {
+            odiinstReloader.markSeen(attributes)
             return
         }
         try {
             officeConnectionFactory = OfficeConnectionFactory.load(groups)
             odiinstReloader.markApplied(text)
+            odiinstReloader.markSeen(attributes)
         } catch (e) {
             throw new OdiseeServerRuntimeException(
                     'Cannot setup Office connection factory, please check instance configuration', e)
@@ -106,18 +113,52 @@ class RequestService implements InitializingBean {
     }
 
     /**
-     * Save XML request to disk, process request and set arg.result.
+     * Write the XML of the active request into the request folder, if the folder stays after the response.
+     * @return the file, or null when nothing was written
+     */
+    Path saveActiveRequest(final Map arg) {
+        arg.keepRequestFiles ? extractRequestAndSaveToDisk(arg, (int) arg.activeIndex) : null
+    }
+
+    /**
+     * The active request as {@code OdiseeXmlCategory} reads it: an {@code odisee} element with that one request.
+     * It is built for each request, because {@code TemplateService} writes the template path into the element first.
+     */
+    static GPathResult requestTree(final Map arg) {
+        if (arg.xml instanceof GPathResult) {
+            return (GPathResult) arg.xml
+        }
+        XmlHelper.toGPath('odisee', activeRequest((org.w3c.dom.Element) arg.xml, (int) arg.activeIndex))
+    }
+
+    private static org.w3c.dom.Element activeRequest(final org.w3c.dom.Element odisee, final int index) {
+        int seen = 0
+        org.w3c.dom.Node child = odisee.firstChild
+        while (child != null) {
+            if (child instanceof org.w3c.dom.Element && ('request' == child.localName || 'request' == child.nodeName)) {
+                if (seen == index) {
+                    return (org.w3c.dom.Element) child
+                }
+                seen++
+            }
+            child = child.nextSibling
+        }
+        throw new OdiseeException("Request ${index} does not exist", OdiseeException.BAD_REQUEST)
+    }
+
+    /**
+     * Process the active request and set arg.result.
      */
     void processSingleRequest(final Map arg) {
-        final Path requestXMLFile = extractRequestAndSaveToDisk(arg, arg.activeIndex)
+        saveActiveRequest(arg)
         final OfficeConnectionFactory factory = getOfficeConnectionFactory()
-        use(OdiseeXmlCategory) {
-            // requestNumber = 0 as file contains only one request
-            arg.result = requestXMLFile.toDocument(factory, 0, [dryRun: arg.dryRun == true])
-            if (!arg.dryRun && !arg.result) {
-                log.error "${requestXMLFile.fileName.toString()}/${arg.activeIndex}:" +
-                        " Got no result, maybe all instances in the requested group are unwilling to perform?"
-            }
+        final int active = (int) arg.activeIndex
+        // A tree from a parsed element holds only the active request, so its number is 0.
+        final int number = arg.xml instanceof GPathResult ? active : 0
+        arg.result = OdiseeXmlCategory.toDocument(requestTree(arg), factory, number, [dryRun: arg.dryRun == true])
+        if (!arg.dryRun && !arg.result) {
+            log.error "${arg.uniqueRequestId}/${active}:" +
+                    " Got no result, maybe all instances in the requested group are unwilling to perform?"
         }
     }
 

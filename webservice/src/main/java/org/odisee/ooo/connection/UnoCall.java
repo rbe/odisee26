@@ -29,11 +29,15 @@ public final class UnoCall {
 
   public static final String RECOVER_DEADLINE_PROPERTY = "odisee.uno.recover.deadline.ms";
 
+  public static final String RECOVER_INTERVAL_PROPERTY = "odisee.uno.recover.interval.ms";
+
   public static final long DEFAULT_DEADLINE_MILLIS = 120_000L;
 
   public static final long DEFAULT_CLOSE_DEADLINE_MILLIS = 2_000L;
 
   public static final long DEFAULT_RECOVER_DEADLINE_MILLIS = 500L;
+
+  public static final long DEFAULT_RECOVER_INTERVAL_MILLIS = 1_000L;
 
   private static final ExecutorService WORKERS =
       Executors.newCachedThreadPool(
@@ -55,6 +59,11 @@ public final class UnoCall {
 
   public static long recoverDeadlineMillis() {
     return positiveProperty(RECOVER_DEADLINE_PROPERTY, DEFAULT_RECOVER_DEADLINE_MILLIS);
+  }
+
+  /** The pause between two tries to put dropped slots back into the pool. */
+  public static long recoverIntervalMillis() {
+    return positiveProperty(RECOVER_INTERVAL_PROPERTY, DEFAULT_RECOVER_INTERVAL_MILLIS);
   }
 
   public static <T> T within(final String phase, final Callable<T> call)

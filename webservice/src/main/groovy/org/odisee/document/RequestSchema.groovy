@@ -84,7 +84,8 @@ final class RequestSchema {
             final Validator validator = SCHEMA.newValidator()
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, '')
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, '')
-            validator.validate(new DOMSource(copyInNamespace(root, V2)))
+            // A document that is in the v2 namespace throughout is validated as it is.
+            validator.validate(new DOMSource(isPlainV2(root) ? root : copyInNamespace(root, V2).documentElement))
         } catch (SAXException e) {
             throw new OdiseeException('Invalid request: ' + e.message, OdiseeException.BAD_REQUEST)
         } catch (IOException e) {
@@ -120,6 +121,31 @@ final class RequestSchema {
         Element stripped = copyElement(copy, root, null)
         copy.appendChild(stripped)
         stripped
+    }
+
+    /**
+     * True when the copy into the v2 namespace would change nothing that the schema sees:
+     * each element is in the v2 namespace, and each attribute has no namespace or is a declaration.
+     */
+    private static boolean isPlainV2(Element element) {
+        if (V2 != element.namespaceURI) {
+            return false
+        }
+        NamedNodeMap attributes = element.attributes
+        for (int i = 0; i < attributes.length; i++) {
+            Node attribute = attributes.item(i)
+            if (attribute.namespaceURI != null && 'http://www.w3.org/2000/xmlns/' != attribute.namespaceURI) {
+                return false
+            }
+        }
+        Node child = element.firstChild
+        while (child != null) {
+            if (child.nodeType == Node.ELEMENT_NODE && !isPlainV2((Element) child)) {
+                return false
+            }
+            child = child.nextSibling
+        }
+        true
     }
 
     private static Document copyInNamespace(Element root, String namespace) {

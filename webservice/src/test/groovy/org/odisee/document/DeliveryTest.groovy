@@ -261,6 +261,13 @@ class DeliveryTest extends GroovyTestCase {
         }
         assertEquals(1, saved.size())
         assertBytes('%PDF-archived'.getBytes('UTF-8'), Files.readAllBytes(saved[0]))
+        // An archive keeps the request XML: the whole request and the active request.
+        List<java.nio.file.Path> requestFiles = []
+        Files.walk(TenantPaths.outputDir(ada)).withCloseable { stream ->
+            stream.filter { Files.isRegularFile(it) && it.fileName.toString().endsWith('.xml') }
+                    .forEach { requestFiles << it }
+        }
+        assertEquals(2, requestFiles.size())
     }
 
     private static OdiseeService fakeOdiseeService(byte[] pdfBytes) {

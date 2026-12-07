@@ -27,6 +27,22 @@ class CompressionTest extends GroovyTestCase {
         assertEquals('hello', new String(Compression.readLimited(new ByteArrayInputStream(zipped)), 'UTF-8'))
     }
 
+    void testPlainBodyIsReturnedAsRead() {
+        byte[] body = '<odisee/>'.getBytes('UTF-8')
+
+        assertTrue(Arrays.equals(body, Compression.readLimited(new ByteArrayInputStream(body))))
+    }
+
+    void testPlainBodyIsCapped() {
+        try {
+            Compression.readLimited(new ByteArrayInputStream(('x' * 200).bytes), 1000, 50)
+            fail('plain cap')
+        } catch (OdiseeException e) {
+            assertEquals(OdiseeException.BAD_REQUEST, e.httpStatus)
+            assertTrue(e.message.contains('Request body exceeds 50'))
+        }
+    }
+
     void testCompressedBodyIsCapped() {
         try {
             Compression.readLimited(new ByteArrayInputStream(('x' * 200).bytes), 50, 1000)

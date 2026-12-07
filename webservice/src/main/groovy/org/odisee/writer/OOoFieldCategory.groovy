@@ -20,6 +20,7 @@ import com.sun.star.lang.XMultiServiceFactory
 import com.sun.star.text.XDependentTextField
 import com.sun.star.text.XTextFieldsSupplier
 import com.sun.star.uno.Any
+import com.sun.star.uno.UnoRuntime
 import com.sun.star.util.XRefreshable
 import groovy.util.logging.Log
 import org.odisee.api.OdiseeException
@@ -85,27 +86,27 @@ class OOoFieldCategory {
      * Get reference to a userfield (prefix com.sun.star.text.FieldMaster.User)
      */
     static XPropertySet getUserField(XComponent component, String name) {
-        use(OOoFieldCategory) {
-            use(UnoCategory) {
-                name = toFqufn(name)
-                try {
-                    XTextFieldsSupplier textFieldsSupplier = component == null ? null : component.textFieldsSupplier()
-                    XNameAccess textFieldMasters = textFieldsSupplier?.textFieldMasters
-                    if (textFieldMasters == null) {
-                        return null
-                    }
-                    Object raw = textFieldMasters.getByName(name)
-                    if (raw instanceof Any) {
-                        raw = ((Any) raw).object
-                    }
-                    if (raw instanceof XPropertySet) {
-                        return (XPropertySet) raw
-                    }
-                    return raw == null ? null : (XPropertySet) raw.uno(XPropertySet)
-                } catch (com.sun.star.container.NoSuchElementException e) {
-                    return null
-                }
+        userFieldByName(WriterContainers.of(null, component).textFieldMasters(), name)
+    }
+
+    /**
+     * The userfield with this name in the field masters of a document, or null.
+     */
+    static XPropertySet userFieldByName(XNameAccess textFieldMasters, String name) {
+        if (textFieldMasters == null) {
+            return null
+        }
+        try {
+            Object raw = textFieldMasters.getByName(toFqufn(name))
+            if (raw instanceof Any) {
+                raw = ((Any) raw).object
             }
+            if (raw instanceof XPropertySet) {
+                return (XPropertySet) raw
+            }
+            return raw == null ? null : (XPropertySet) UnoRuntime.queryInterface(XPropertySet, raw)
+        } catch (com.sun.star.container.NoSuchElementException e) {
+            return null
         }
     }
 
@@ -148,9 +149,16 @@ class OOoFieldCategory {
      * Set content of an userfield.
      */
     static void setUserFieldContent(XComponent component, String name, Object content) {
+        setUserFieldContent(component, WriterContainers.of(null, component).textFieldMasters(), name, content)
+    }
+
+    /**
+     * Set content of an userfield that is looked up in the field masters of the document.
+     */
+    static void setUserFieldContent(XComponent component, XNameAccess textFieldMasters, String name, Object content) {
         Profile.time "OOoFieldCategory.setUserFieldContent($name)", {
             use(UnoCategory) {
-                XPropertySet uf = getUserField(component, name)
+                XPropertySet uf = userFieldByName(textFieldMasters, name)
                 if (uf == null) {
                     throw new OdiseeException("Userfield '${name}' was not found", OdiseeException.UNPROCESSABLE)
                 }

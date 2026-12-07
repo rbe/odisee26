@@ -68,7 +68,7 @@
 # podman compose down. A missing container is success. The compose volumes stay.
 # make clean-images runs ./gradlew :webservice:cleanOdiseeImages.
 # That removes the containers first, then the images those commands built or pulled:
-# odisee-libreoffice-test:local, the MinIO image and the Keycloak image that
+# odisee-libreoffice-test:local, odisee-office:local, the MinIO image and the Keycloak image that
 # compose.yaml names, and the service image startStack builds
 # (odisee/odisee and odisee/webservice at the project version).
 # A missing image is success. Other images on the machine stay.

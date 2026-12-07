@@ -71,7 +71,11 @@ class OdiseeService {
                 arg.requestDir = TenantPaths.outputDir(user).resolve(arg.uniqueRequestId.toString())
                 Files.createDirectories(arg.requestDir)
             }
-            requestService.extractRequestAndSaveToDisk(arg, OdiseeConstant.MINUS_ONE)
+            // The request XML is a file only where the request folder stays: an archive or a job.
+            arg.keepRequestFiles = !dryRun && !cleanupRequestDir
+            if (arg.keepRequestFiles) {
+                requestService.extractRequestAndSaveToDisk(arg, OdiseeConstant.MINUS_ONE)
+            }
             use(DOMCategory) {
                 arg.xml.'request'.eachWithIndex { request, i ->
                     arg.activeIndex = i

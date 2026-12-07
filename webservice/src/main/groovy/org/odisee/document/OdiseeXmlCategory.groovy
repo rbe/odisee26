@@ -19,6 +19,7 @@ import com.sun.star.lang.WrappedTargetException
 import com.sun.star.lang.XComponent
 import groovy.util.logging.Log
 import groovy.xml.XmlSlurper
+import groovy.xml.slurpersupport.GPathResult
 import org.odisee.api.OdiseeException
 import org.odisee.debug.Profile
 import org.odisee.io.SafePaths
@@ -36,6 +37,7 @@ import org.odisee.writer.OOoDocumentCategory
 import org.odisee.writer.OOoFieldCategory
 import org.odisee.writer.OOoImageCategory
 import org.odisee.writer.OOoTextTableCategory
+import org.odisee.writer.WriterContainers
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -113,15 +115,11 @@ class OdiseeXmlCategory {
                 switch (ufName) {
                 // A text table; coordinates
                     case { it ==~ /.*\$.*/ || it ==~ /.*\!.*/ }:
-                        use(OOoTextTableCategory) {
-                            t[ufName] = ufContent
-                        }
+                        OOoTextTableCategory.setInTables(WriterContainers.of(arg, t).textTables(), ufName, ufContent)
                         break
                 // Everything else is a variable
                     default:
-                        use(OOoFieldCategory) {
-                            t[ufName] = ufContent
-                        }
+                        OOoFieldCategory.setUserFieldContent(t, WriterContainers.of(arg, t).textFieldMasters(), ufName, ufContent)
                 }
             }, [post: [name: userfield.'@post-macro'.toString()]]
         }
@@ -140,9 +138,7 @@ class OdiseeXmlCategory {
         Profile.time "OOoTextTableCategory.processTexttable(${target})", {
             OdiseeXmlCategory.processInstruction template, { t ->
                 String ttContent = texttable.text()?.toString() ?: ''
-                use(OOoTextTableCategory) {
-                    t[target] = ttContent
-                }
+                OOoTextTableCategory.setInTables(WriterContainers.of(arg, t).textTables(), target, ttContent)
             }, [post: [name: texttable.'@post-macro'.toString()]]
         }
     }
@@ -422,13 +418,19 @@ class OdiseeXmlCategory {
     }
 
     /**
-     * Read request and return map.
+     * Read the request file and return map.
      */
     static Map readRequest(Path file, int requestNumber) {
+        readRequest(new XmlSlurper().parseText(file.toFile().getText(OdiseeConstant.S_UTF8)), requestNumber)
+    }
+
+    /**
+     * Return the map of one request of a parsed {@code odisee} element.
+     */
+    static Map readRequest(GPathResult xml, int requestNumber) {
         Map arg = [:]
-        // The HTTP body was validated against the v2 schema before this file was written.
-        final String xmlText = file.toFile().getText(OdiseeConstant.S_UTF8)
-        arg.xml = new XmlSlurper().parseText(xmlText)
+        // The HTTP body was validated against the v2 schema before the service was called.
+        arg.xml = xml
         //
         def request = arg.xml.request[requestNumber]
         // The ID, if none given use actual date and time
@@ -606,9 +608,18 @@ class OdiseeXmlCategory {
      * @return Map
      */
     static Map toDocument(Path file, OfficeConnectionFactory officeConnectionFactory, int requestNumber, requestOverride = null) {
+        toDocument(new XmlSlurper().parseText(file.toFile().getText(OdiseeConstant.S_UTF8)),
+                officeConnectionFactory, requestNumber, requestOverride)
+    }
+
+    /**
+     * Generate an OpenOffice document from one request of a parsed {@code odisee} element.
+     * @param xml The {@code odisee} element.
+     * @param requestNumber The number of the request to process.
+     */
+    static Map toDocument(GPathResult xml, OfficeConnectionFactory officeConnectionFactory, int requestNumber, requestOverride = null) {
         final long start = System.nanoTime()
-        // Read XML from file
-        Map arg = readRequest(file, requestNumber)
+        Map arg = readRequest(xml, requestNumber)
         // The request
         arg.activeRequestIndex = requestNumber
         // Add overrides
