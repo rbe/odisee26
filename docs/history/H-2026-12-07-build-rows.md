@@ -12,7 +12,7 @@ proposals: []
 
 ## Plan
 
-`r-plan` was not invoked: the owner answered the build rows of the simplification report by number on 2026-12-07 (W-34). Rows 5 and 6, the Gradle tool image, go to the RalfSkills project. Row 7, `ensure-podman`, is open.
+`r-plan` was not invoked: the owner answered the build rows of the simplification report by number on 2026-12-07 (W-34). Rows 5 and 6, the Gradle tool image, go to the RalfSkills project. Row 7: `ensure-podman` writes `containers.conf` only in CI and only if the file is missing.
 
 ## Develop
 

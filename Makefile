@@ -198,6 +198,8 @@ else
 	fi
 endif
 
+# Podman must be on PATH. In CI, a runner without containers.conf gets one that works without systemd.
+# On a laptop this target writes no file, so it keeps the Podman settings of the user.
 ensure-podman:
 	@set -eu; \
 	pkgs="$${PODMAN_PACKAGES:-podman}"; \
@@ -210,8 +212,11 @@ ensure-podman:
 			exit 1; \
 		fi; \
 	fi; \
-	mkdir -p "$$HOME/.config/containers"; \
-	printf '%s\n' '[engine]' 'cgroup_manager = "cgroupfs"' 'events_logger = "file"' > "$$HOME/.config/containers/containers.conf"
+	conf="$$HOME/.config/containers/containers.conf"; \
+	if [ -n "$${CI:-}" ] && [ ! -e "$$conf" ]; then \
+		mkdir -p "$$HOME/.config/containers"; \
+		printf '%s\n' '[engine]' 'cgroup_manager = "cgroupfs"' 'events_logger = "file"' > "$$conf"; \
+	fi
 
 # The recipes of setup, build, and test come from the Make contract and
 # run SETUP_CMD, BUILD_CMD, and TEST_CMD.
