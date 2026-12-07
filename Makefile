@@ -169,7 +169,8 @@ PHP_IMAGE ?= docker.io/library/php:8.3-cli-alpine
 ifeq ($(value TOOLS),host)
 PHP_RUN =
 else
-PHP_RUN = podman run --rm --network none -v "$(CURDIR)":/work:Z -w /work $(PHP_IMAGE)
+TOOL_RUN_ARGS = --network none
+PHP_RUN = $(TOOL_RUN) $(PHP_IMAGE)
 endif
 
 .PHONY: ensure-podman gradle-image stack user token test-office test-minio test-java test-php pull rm clean-images
