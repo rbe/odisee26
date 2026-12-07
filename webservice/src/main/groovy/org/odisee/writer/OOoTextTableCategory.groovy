@@ -15,7 +15,6 @@ import com.sun.star.beans.XPropertySet
 import com.sun.star.container.NoSuchElementException
 import com.sun.star.container.XNameAccess
 import com.sun.star.container.XNamed
-import com.sun.star.lang.IndexOutOfBoundsException
 import com.sun.star.lang.XComponent
 import com.sun.star.table.XCell
 import com.sun.star.table.XCellRange
@@ -224,7 +223,8 @@ class OOoTextTableCategory {
         try {
             XCellRange xCellRange = (XCellRange) UnoRuntime.queryInterface(XCellRange, textTable)
             xCellRange?.getCellByPosition(column, row)
-        } catch (IndexOutOfBoundsException e) {
+        } catch (com.sun.star.lang.IndexOutOfBoundsException e) {
+            // LibreOffice reports a position outside the table this way.
             null
         }
     }
