@@ -1,0 +1,32 @@
+# The one place that names the version of a library, a build plugin, and a lint tool.
+# gradle.properties names the Grails and the LibreOffice version.
+
+[versions]
+awssdk = "2.55.14"
+checkstyle = "14.4.0"
+codenarc = "3.6.0"
+googleJavaFormat = "1.28.0"
+jacoco = "0.8.13"
+jakartaActivation = "2.1.4"
+jakartaXmlBind = "4.0.4"
+jaxbRuntime = "4.0.6"
+junit = "4.13.2"
+pdfbox = "3.0.8"
+slf4j = "2.0.17"
+spotless = "8.11.0"
+xjc = "1.9.1"
+
+[libraries]
+awssdk-s3 = { module = "software.amazon.awssdk:s3", version.ref = "awssdk" }
+awssdk-urlConnectionClient = { module = "software.amazon.awssdk:url-connection-client", version.ref = "awssdk" }
+jakarta-activationApi = { module = "jakarta.activation:jakarta.activation-api", version.ref = "jakartaActivation" }
+jakarta-xmlBindApi = { module = "jakarta.xml.bind:jakarta.xml.bind-api", version.ref = "jakartaXmlBind" }
+jaxb-runtime = { module = "org.glassfish.jaxb:jaxb-runtime", version.ref = "jaxbRuntime" }
+junit = { module = "junit:junit", version.ref = "junit" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
+
+[plugins]
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+xjc = { id = "com.github.bjornvester.xjc", version.ref = "xjc" }

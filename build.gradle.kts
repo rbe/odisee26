@@ -11,7 +11,7 @@ import org.gradle.testing.jacoco.tasks.JacocoReport
 plugins {
     jacoco
     java
-    id("com.diffplug.spotless") version "8.11.0"
+    alias(libs.plugins.spotless)
 }
 
 group = "org.odisee"
@@ -31,7 +31,7 @@ java {
 }
 
 jacoco {
-    toolVersion = "0.8.13"
+    toolVersion = libs.versions.jacoco.get()
 }
 
 tasks.named<JacocoReport>("jacocoTestReport") {
@@ -50,7 +50,7 @@ spotless {
     java {
         target("*/src/**/*.java", "clients/*/src/**/*.java")
         targetExclude("**/build/**")
-        googleJavaFormat("1.28.0")
+        googleJavaFormat(libs.versions.googleJavaFormat.get())
     }
 }
 
@@ -59,7 +59,7 @@ subprojects {
     plugins.withId("java") {
         apply(plugin = "checkstyle")
         extensions.configure<CheckstyleExtension> {
-            toolVersion = "14.4.0"
+            toolVersion = libs.versions.checkstyle.get()
             configFile = rootProject.file("config/checkstyle/checkstyle.xml")
         }
         // Checkstyle reads hand-written files only, not the generated XML binding sources.
@@ -68,7 +68,7 @@ subprojects {
         }
         apply(plugin = "jacoco")
         extensions.configure<JacocoPluginExtension> {
-            toolVersion = "0.8.13"
+            toolVersion = libs.versions.jacoco.get()
         }
         // One JVM for each test class, so the coverage map of make coverage names the tests that cover a file.
         tasks.named<Test>("test") {
@@ -79,7 +79,7 @@ subprojects {
     plugins.withId("groovy-base") {
         apply(plugin = "codenarc")
         extensions.configure<CodeNarcExtension> {
-            toolVersion = "3.6.0"
+            toolVersion = libs.versions.codenarc.get()
             configFile = rootProject.file("config/codenarc/codenarc.groovy")
             maxPriority1Violations = 0
             maxPriority2Violations = 0

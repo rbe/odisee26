@@ -293,7 +293,7 @@ The published image listens on port 8080.
 `etc/oidc` names `http://keycloak:8080/realms/odisee`, which is the Keycloak service in this compose file.
 Odisee is on port 8080.
 The `minio` service runs next to `odisee` on the `odisee-backend` network.
-Its image is `alpine/minio:RELEASE.2025-10-15T17-29-55Z`, the current MinIO community release.
+Its image is `alpine/minio`, a MinIO community release. `compose.yaml` names the tag.
 Upstream `minio/minio` is not published for an anonymous pull, so the compose file pins this image instead.
 The API is port 9000.
 The console is port 9001.
@@ -333,7 +333,7 @@ A bare-metal install passes that host's endpoint to `odictl bucket`.
 
 The `keycloak` service runs next to `odisee` on the `odisee-backend` network.
 It is also on `odisee-outside`, so a caller on the host can request a token.
-Its image is `quay.io/keycloak/keycloak:26.8.0`.
+Its image is `quay.io/keycloak/keycloak`. `compose.yaml` names the tag.
 The command is `start-dev --import-realm --hostname=http://keycloak:8080`.
 The realm file is `keycloak/odisee-realm.json`, mounted at `/opt/keycloak/data/import/odisee-realm.json`.
 Keycloak imports that file on start.

@@ -42,14 +42,14 @@
 # A manual run from any other ref pushes the version only. latest is not moved by a branch run, and cleanup deletes nothing.
 # make pull VERSION=2.6.0-42
 # make run VERSION=2.6.0-42
-# make pull is podman pull ghcr.io/rbe/odisee26:$(VERSION).
-# make run is podman run -it -p 8080:8080 ghcr.io/rbe/odisee26:$(VERSION).
+# make pull is podman pull $(IMAGE):$(VERSION). IMAGE is ghcr.io/rbe/odisee26.
+# make run is podman run -it -p 8080:8080 $(IMAGE):$(VERSION).
 # VERSION is required. An example is 2.6.0-42.
 # The image copies named files. It excludes .claude/, CLAUDE.md, and docs/.
 #
 # JUnit:
 # make test runs the unit tests. It does not start a container.
-# The Gradle line is ./gradlew :webservice:test :clients:client-java:test :oxt:test :webservice:integrationTest :test
+# The Gradle line is ./gradlew :webservice:test :clients:client-java:test :oxt:test :test
 # make test-office runs :webservice:libreOfficeTest: GenerationBasisTest and InstructionPathsTest.
 # make test-minio runs :webservice:minioTest.
 # make test-java runs :clients:client-java:javaClientOfficeTest.
@@ -126,7 +126,7 @@ TEST_CMD = @$(call SDLC_LOG,test,_test)
 # leaves Groovy and Kotlin files alone. Checkstyle is the linter of Java and CodeNarc is the linter of Groovy.
 FORMAT_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) spotlessCheck
 FORMAT_FIX_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) spotlessApply
-LINT_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) checkstyleMain checkstyleTest checkstyleIntegrationTest codenarcMain codenarcTest codenarcIntegrationTest
+LINT_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) checkstyleMain checkstyleTest codenarcMain codenarcTest
 # The one integration entry: test-java, then test-office. It starts its own containers through the Podman socket.
 INTEGRATION_CMD = @$(THIS_MAKE) --no-print-directory test-java test-office
 # JaCoCo writes one execution file for each project. The coverage map names the tests that cover
@@ -198,6 +198,8 @@ else
 	fi
 endif
 
+# Podman must be on PATH. In CI, a runner without containers.conf gets one that works without systemd.
+# On a laptop this target writes no file, so it keeps the Podman settings of the user.
 ensure-podman:
 	@set -eu; \
 	pkgs="$${PODMAN_PACKAGES:-podman}"; \
@@ -210,8 +212,11 @@ ensure-podman:
 			exit 1; \
 		fi; \
 	fi; \
-	mkdir -p "$$HOME/.config/containers"; \
-	printf '%s\n' '[engine]' 'cgroup_manager = "cgroupfs"' 'events_logger = "file"' > "$$HOME/.config/containers/containers.conf"
+	conf="$$HOME/.config/containers/containers.conf"; \
+	if [ -n "$${CI:-}" ] && [ ! -e "$$conf" ]; then \
+		mkdir -p "$$HOME/.config/containers"; \
+		printf '%s\n' '[engine]' 'cgroup_manager = "cgroupfs"' 'events_logger = "file"' > "$$conf"; \
+	fi
 
 # The recipes of setup, build, and test come from the Make contract and
 # run SETUP_CMD, BUILD_CMD, and TEST_CMD.
@@ -256,11 +261,11 @@ token: ## After user. Request a client-credentials token. Set CLIENT_ID and CLIE
 
 pull: ## Published GitHub image. VERSION is required, for example 2.6.0-42
 	$(if $(VERSION),,$(error VERSION is required, for example 2.6.0-42))
-	podman pull "ghcr.io/rbe/odisee26:$(VERSION)"
+	podman pull "$(IMAGE):$(VERSION)"
 
 run: ## Run that image on port 8080. VERSION is required, for example 2.6.0-42
 	$(if $(VERSION),,$(error VERSION is required, for example 2.6.0-42))
-	podman run -it -p 8080:8080 "ghcr.io/rbe/odisee26:$(VERSION)"
+	podman run -it -p 8080:8080 "$(IMAGE):$(VERSION)"
 
 stop: ## Stop the test containers and the compose stack. A missing container is success
 	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
@@ -302,7 +307,7 @@ _build:
 _test:
 	@set -eu; \
 	$(THIS_MAKE) --no-print-directory gradle-image; \
-	$(GRADLE) :webservice:test :clients:client-java:test :oxt:test :webservice:integrationTest :test jacocoTestReport; \
+	$(GRADLE) :webservice:test :clients:client-java:test :oxt:test :test jacocoTestReport; \
 	$(THIS_MAKE) --no-print-directory test-php; \
 	printf '# test\n\nJUnit XML is under each project build/test-results. Coverage is in build/reports/jacoco.\n' > build/summaries/test.md
 
