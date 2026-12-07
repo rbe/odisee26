@@ -139,10 +139,9 @@ COVERAGE_CMD = set -eu; \
 	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_cover_map.py $$files; \
 	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_repo_paths.py build/reports/jacoco/diff/jacocoDiff.xml build/reports/jacoco/diff/jacocoDiffRepo.xml; \
 	REPORT=build/reports/jacoco/diff/jacocoDiffRepo.xml $(DIFF_COVER)
-TEST_CHANGED_CMD = chosen=$$($(PYTHON) .claude/skills/r-project-report/scripts/changed_tests.py --print) || exit 1; \
-	chosen=$$(printf '%s' "$$chosen" | tr '\n' ' '); \
-	if [ -z "$$chosen" ]; then printf '%s\n' "test-changed: no test covers the changed files. make test runs the full suite."; \
-	else printf 'test-changed: %s\n' "$$chosen"; $(THIS_MAKE) --no-print-directory gradle-image; args=""; for name in $$chosen; do args="$$args --tests $$name"; done; $(GRADLE) :webservice:test :clients:client-java:test :oxt:test $$args; fi
+# The runner builds the Gradle image first, as COVERAGE_CMD does.
+TEST_CHANGED_RUNNER = $(THIS_MAKE) --no-print-directory gradle-image; $(GRADLE) :webservice:test :clients:client-java:test :oxt:test
+TEST_CHANGED_ARG = --tests
 # login comes from the contract: podman login ghcr.io with REGISTRY_USER and REGISTRY_TOKEN.
 PUBLISH_IMAGE = 1
 # The image is built from a context that holds the tested JAR and Odisee.oxt. container.mk
