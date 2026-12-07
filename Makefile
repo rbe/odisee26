@@ -13,7 +13,6 @@
 # `make stack` runs `./gradlew :webservice:startStack`.
 # It builds the local image and starts odisee on 8080, MinIO on 9000, and Keycloak on 8180.
 # IntelliJ can run the stack Gradle task (`startStack`) from the Odisee group.
-# The 2 HTTP files in webservice/src/test/resources/intellij/ POST to localhost:8080 and send the bearer token of the variable token.
 #
 # `make user` runs `odictl user` inside the odisee container of `make stack`.
 # NAME defaults to press.
