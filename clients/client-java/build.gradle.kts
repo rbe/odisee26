@@ -2,7 +2,7 @@ import org.gradle.api.tasks.bundling.Jar
 
 plugins {
     java
-    id("com.github.bjornvester.xjc") version "1.9.1"
+    alias(libs.plugins.xjc)
 }
 
 group = rootProject.group
@@ -13,13 +13,13 @@ repositories {
 }
 
 dependencies {
-    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.4")
-    implementation("jakarta.activation:jakarta.activation-api:2.1.4")
-    implementation("org.glassfish.jaxb:jaxb-runtime:4.0.6")
-    implementation("org.slf4j:slf4j-api:2.0.17")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.apache.pdfbox:pdfbox:3.0.8")
-    testRuntimeOnly("org.slf4j:slf4j-simple:2.0.17")
+    implementation(libs.jakarta.xmlBindApi)
+    implementation(libs.jakarta.activationApi)
+    implementation(libs.jaxb.runtime)
+    implementation(libs.slf4j.api)
+    testImplementation(libs.junit)
+    testImplementation(libs.pdfbox)
+    testRuntimeOnly(libs.slf4j.simple)
 }
 
 tasks.named<Test>("test") {

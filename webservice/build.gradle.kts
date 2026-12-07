@@ -50,9 +50,9 @@ dependencies {
     // 26.2 publishes one jar. The old juh/jurt/ridl/unoil coordinates are empty stubs.
     implementation("org.libreoffice:libreoffice:$libreOfficeVersion")
     implementation("org.libreoffice:unoloader:$libreOfficeVersion")
-    implementation("org.apache.pdfbox:pdfbox:3.0.8")
-    implementation("software.amazon.awssdk:s3:2.55.14")
-    implementation("software.amazon.awssdk:url-connection-client:2.55.14")
+    implementation(libs.pdfbox)
+    implementation(libs.awssdk.s3)
+    implementation(libs.awssdk.urlConnectionClient)
 
     testImplementation("org.apache.grails:grails-testing-support-web")
     testImplementation("org.apache.groovy:groovy-test")
