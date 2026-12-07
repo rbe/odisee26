@@ -226,7 +226,7 @@ public class OdiseeClientLocalTest {
     assertNotFound(get("/no-such-path"));
   }
 
-  /** The service maps no view, so the servlet container writes its own page for status 404. */
+  /** No view file exists, so the servlet container writes its own page for status 404. */
   private static void assertNotFound(final HttpResponse<String> response) {
     assertEquals(response.body(), 404, response.statusCode());
     assertTrue(response.body(), response.body().contains("HTTP Status 404"));
