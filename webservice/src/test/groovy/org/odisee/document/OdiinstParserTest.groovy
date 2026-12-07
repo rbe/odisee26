@@ -5,6 +5,9 @@ package org.odisee.document
 import groovy.test.GroovyTestCase
 import org.odisee.api.OdiseeException
 
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 
 class OdiinstParserTest extends GroovyTestCase {
 
@@ -54,6 +57,44 @@ odi2|10.0.0.9|2010|/usr/lib/libreoffice||nologo|true|writers
         assertEquals('10.1.0.5', secondGroups['writers'][0].hostString)
         assertEquals(2010, secondGroups['writers'][0].port)
         assertEquals(2001, secondGroups['group0'][0].port)
+    }
+
+    void testAnUnchangedOldFileIsNotReadAgain() {
+        Path file = Files.createTempFile('odiinst', '.txt')
+        try {
+            String text = 'odi1|127.0.0.1|2001|/usr/lib/libreoffice||nologo|true\n'
+            Files.writeString(file, text)
+            Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis() - 10_000L))
+            OdiinstReloader reloader = new OdiinstReloader()
+
+            def first = reloader.changed(file)
+            assertNotNull(first)
+            reloader.markApplied(text)
+            reloader.markSeen(first)
+            assertNull(reloader.changed(file))
+
+            Files.writeString(file, text.replace('2001', '2002'))
+            assertNotNull('same size, new time stamp', reloader.changed(file))
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+
+    void testAFileWrittenJustNowIsReadAgain() {
+        Path file = Files.createTempFile('odiinst', '.txt')
+        try {
+            String text = 'odi1|127.0.0.1|2001|/usr/lib/libreoffice||nologo|true\n'
+            Files.writeString(file, text)
+            OdiinstReloader reloader = new OdiinstReloader()
+
+            def first = reloader.changed(file)
+            reloader.markApplied(text)
+            reloader.markSeen(first)
+
+            assertNotNull('a second write can share this time stamp', reloader.changed(file))
+        } finally {
+            Files.deleteIfExists(file)
+        }
     }
 
     void testInvalidLineIsRejected() {

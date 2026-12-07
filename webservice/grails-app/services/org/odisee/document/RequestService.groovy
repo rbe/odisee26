@@ -24,6 +24,7 @@ import org.springframework.beans.factory.InitializingBean
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
 
 class RequestService implements InitializingBean {
 
@@ -53,6 +54,10 @@ class RequestService implements InitializingBean {
                     'Cannot setup Office connection factory, please check instance configuration',
                     new OdiseeServerException('No odiinst found'))
         }
+        final BasicFileAttributes attributes = odiinstReloader.changed(odiinstPath)
+        if (attributes == null) {
+            return
+        }
         final String text = odiinstPath.toFile().getText(OdiseeConstant.S_UTF8)
         final Map groups
         try {
@@ -62,11 +67,13 @@ class RequestService implements InitializingBean {
                     'Cannot setup Office connection factory, please check instance configuration', e)
         }
         if (groups == null) {
+            odiinstReloader.markSeen(attributes)
             return
         }
         try {
             officeConnectionFactory = OfficeConnectionFactory.load(groups)
             odiinstReloader.markApplied(text)
+            odiinstReloader.markSeen(attributes)
         } catch (e) {
             throw new OdiseeServerRuntimeException(
                     'Cannot setup Office connection factory, please check instance configuration', e)
