@@ -219,6 +219,8 @@ class OOoTextTableCategory {
     /**
      * The cell at this position, or null when the table does not have it.
      */
+    // The rule means java.lang.IndexOutOfBoundsException. This is the checked exception of LibreOffice with the same name.
+    @SuppressWarnings('CatchIndexOutOfBoundsException')
     static XCell existingCell(XTextTable textTable, Integer row, Integer column) {
         try {
             XCellRange xCellRange = (XCellRange) UnoRuntime.queryInterface(XCellRange, textTable)
