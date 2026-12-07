@@ -2,6 +2,7 @@ package org.odisee.client;
 
 // id: ADR-0001
 
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.file.Files;
@@ -35,6 +36,13 @@ public class OdiseeClientSchemaTest {
         .newSchema(REQUEST_SCHEMA.toFile())
         .newValidator()
         .validate(new StreamSource(out.toFile()));
+  }
+
+  @Test
+  public void theJaxbContextOfThePackageIsBuiltOnce() throws Exception {
+    assertSame(
+        OdiseeJaxbHelper.contextOf(de.odisee.xml.server.request.Request.class),
+        OdiseeJaxbHelper.contextOf(de.odisee.xml.server.request.Request.class));
   }
 
   @Test
