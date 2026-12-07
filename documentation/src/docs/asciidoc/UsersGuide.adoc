@@ -96,7 +96,8 @@ Either limit is HTTP 400.
 `POST /document/jobs` returns HTTP 202 and a job id.
 `GET /document/jobs/{id}` returns `status`, `failedInstruction`, and `file`.
 Jobs are private to the caller.
-The list is `var/user/{name}/jobs.json`.
+A job is the file `var/user/{name}/jobs/{id}.json`.
+Odisee deletes a job and its directory `var/user/{name}/output/{id}/` 7 days after the last change of the job. After that, `GET /document/jobs/{id}` is HTTP 404.
 A callback is a query parameter on `POST /document/jobs`.
 `POST /document/generate` does not read a callback.
 Odisee POSTs the status only when that host is listed for that user in `$ODISEE_HOME/etc/callback-hosts`.

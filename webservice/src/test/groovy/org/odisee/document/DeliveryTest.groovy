@@ -190,10 +190,10 @@ class DeliveryTest extends GroovyTestCase {
         assertEquals('succeeded', job.status)
         assertEquals('ada-docs', job.bucket)
         assertEquals(storage.puts[0].key, job.key)
-        Map onDisk = new JsonSlurper().parse(JobStore.file(ada).toFile()).jobs.find { it.id == id }
+        Map onDisk = new JsonSlurper().parse(JobStore.file(ada, id).toFile())
         assertEquals('ada-docs', onDisk.bucket)
         assertEquals(job.key, onDisk.key)
-        assertTrue(JobStore.file(ada).toString().contains("${File.separator}${ada}${File.separator}"))
+        assertTrue(JobStore.file(ada, id).toString().contains("${File.separator}${ada}${File.separator}"))
         assertFalse(onDisk.file.toString().contains('..'))
         assertFalse(posted)
         Map body = new JsonSlurper().parseText(JobResponses.statusBody(job, '%PDF-job'.getBytes('UTF-8')))
