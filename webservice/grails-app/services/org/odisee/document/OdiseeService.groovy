@@ -82,11 +82,12 @@ class OdiseeService {
                     templateService.checkPaths(arg)
                     requestService.processSingleRequest(arg)
                     if (!dryRun) {
-                        postProcessService.postProcessRequest(arg)
                         arg.result.output.each { file ->
                             if (!arg.document) arg.document = []
                             arg.document << storageService.createDocument(data: file)
                         }
+                        // A merged PDF follows the generated one. HTTP and a job return the last document.
+                        postProcessService.postProcessRequest(arg)
                     }
                 }
             }

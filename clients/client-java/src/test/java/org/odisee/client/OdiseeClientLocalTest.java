@@ -183,10 +183,20 @@ public class OdiseeClientLocalTest {
   }
 
   @Test
-  public void multipleMergeRequestsFileIsAcceptedAndReturnsTheLastRequest() throws Exception {
+  public void multipleMergeRequestsFileReturnsTheMergedPdfOfTheLastRequest() throws Exception {
+    final byte[] plain = postRequest(clientRequestFile("test_HalloOdisee_multiple_pdf.xml"));
+    final byte[] appendix = Files.readAllBytes(containerVar().resolve("merge/AGB.pdf"));
+
     final byte[] pdf = postRequest(clientRequestFile("test_HalloOdisee_multiple_merge_pdf.xml"));
 
     assertPdfContains(pdf, "Hallo Odisee 3");
+    assertEquals(pageCount(plain) + pageCount(appendix), pageCount(pdf));
+  }
+
+  private static int pageCount(final byte[] pdf) throws IOException {
+    try (PDDocument document = Loader.loadPDF(pdf)) {
+      return document.getNumberOfPages();
+    }
   }
 
   @Test

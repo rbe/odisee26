@@ -184,6 +184,9 @@ Post-processing looks like this:
 }
 ----
 
+A request with `merge-with` returns the merged PDF.
+The HTTP response and a job hold the last document of the last request.
+
 `response.base64` is accepted and stored on the request.
 For `stream` and `both`, the HTTP response is still the generated document itself.
 For `store`, the body is the bucket and the key.
