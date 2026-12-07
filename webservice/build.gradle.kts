@@ -92,14 +92,32 @@ tasks.register<Sync>("prepareLibreOfficeImage") {
     description = "Stage the LibreOffice test image context with Odisee.oxt"
     dependsOn(":oxt:buildExtension")
     from("src/test/container/libreoffice")
+    from("src/main/container/Containerfile") {
+        rename { "Containerfile.service" }
+    }
     from(rootProject.file("oxt/Odisee/dist/Odisee.oxt"))
     into(libreOfficeImageDir)
 }
 
+tasks.register<Exec>("buildOfficeStage") {
+    group = "Odisee"
+    description = "Build the stage office of the service image: LibreOffice, the JRE, and Odisee.oxt."
+    dependsOn("prepareLibreOfficeImage")
+    workingDir(libreOfficeImageDir)
+    commandLine(
+        podmanExecutable,
+        "build",
+        "--target", "office",
+        "-f", "Containerfile.service",
+        "-t", "odisee-office:local",
+        ".",
+    )
+}
+
 tasks.register<Exec>("buildLibreOfficeImage") {
     group = "Odisee"
-    description = "Build the headless LibreOffice image used by libreOfficeTest. The image holds Odisee.oxt."
-    dependsOn("prepareLibreOfficeImage")
+    description = "Build the headless LibreOffice image used by libreOfficeTest from the stage office of the service image."
+    dependsOn("buildOfficeStage")
     workingDir(libreOfficeImageDir)
     commandLine(podmanExecutable, "build", "-t", "odisee-libreoffice-test:local", ".")
 }
@@ -327,10 +345,11 @@ tasks.register<Exec>("removeOdiseeContainers") {
 
 tasks.register<Exec>("cleanOdiseeImages") {
     group = "Odisee"
-    description = "Remove the LibreOffice test image, the MinIO and Keycloak images, and the service image startStack builds. A missing image is success."
+    description = "Remove the LibreOffice test image and its stage image, the MinIO and Keycloak images, and the service image startStack builds. A missing image is success."
     dependsOn("removeOdiseeContainers")
     commandLine = odiseeContainerCommand("images", listOf(
         "odisee-libreoffice-test:local",
+        "odisee-office:local",
         minioImage,
         keycloakImage,
         "odisee/odisee:$version",
