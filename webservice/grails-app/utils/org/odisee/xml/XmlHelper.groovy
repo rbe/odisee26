@@ -20,6 +20,7 @@ import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 import org.xml.sax.helpers.AttributesImpl
+import org.xml.sax.helpers.XMLFilterImpl
 
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilder
@@ -67,15 +68,43 @@ final class XmlHelper {
      * No XML text is written and no text is parsed.
      */
     static GPathResult toGPath(final org.w3c.dom.Node node) {
-        final XmlSlurper slurper = new XmlSlurper() {
+        toGPath(null, node)
+    }
+
+    /**
+     * The tree of {@code node} as the one child of a root element {@code rootName}.
+     * Without a root name, {@code node} is the root.
+     */
+    static GPathResult toGPath(final String rootName, final org.w3c.dom.Node node) {
+        final XmlSlurper slurper = new XmlSlurper()
+        final XMLFilterImpl events = new XMLFilterImpl() {
+            @Override
+            void startDocument() {
+                // The slurper gets one document start, below.
+            }
+
+            @Override
+            void endDocument() {
+                // The slurper gets one document end, below.
+            }
+
             @Override
             void startElement(String uri, String localName, String qName, Attributes attributes) {
                 super.startElement(uri, localName, qName, withoutDeclarations(attributes))
             }
         }
+        events.setContentHandler(slurper)
         try {
-            TransformerFactory.newInstance().newTransformer().transform(new DOMSource(node), new SAXResult(slurper))
-        } catch (TransformerException e) {
+            slurper.startDocument()
+            if (rootName) {
+                slurper.startElement('', rootName, rootName, new AttributesImpl())
+            }
+            TransformerFactory.newInstance().newTransformer().transform(new DOMSource(node), new SAXResult(events))
+            if (rootName) {
+                slurper.endElement('', rootName, rootName)
+            }
+            slurper.endDocument()
+        } catch (TransformerException | SAXException e) {
             throw new IllegalStateException('Cannot read the request XML', e)
         }
         slurper.getDocument()

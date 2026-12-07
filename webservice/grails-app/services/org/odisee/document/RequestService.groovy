@@ -121,13 +121,29 @@ class RequestService implements InitializingBean {
     }
 
     /**
-     * The request as {@code OdiseeXmlCategory} reads it. One HTTP request builds it once.
+     * The active request as {@code OdiseeXmlCategory} reads it: an {@code odisee} element with that one request.
+     * It is built for each request, because {@code TemplateService} writes the template path into the element first.
      */
     static GPathResult requestTree(final Map arg) {
-        if (!(arg.requestTree instanceof GPathResult)) {
-            arg.requestTree = arg.xml instanceof GPathResult ? arg.xml : XmlHelper.toGPath((org.w3c.dom.Node) arg.xml)
+        if (arg.xml instanceof GPathResult) {
+            return (GPathResult) arg.xml
         }
-        (GPathResult) arg.requestTree
+        XmlHelper.toGPath('odisee', activeRequest((org.w3c.dom.Element) arg.xml, (int) arg.activeIndex))
+    }
+
+    private static org.w3c.dom.Element activeRequest(final org.w3c.dom.Element odisee, final int index) {
+        int seen = 0
+        org.w3c.dom.Node child = odisee.firstChild
+        while (child != null) {
+            if (child instanceof org.w3c.dom.Element && ('request' == child.localName || 'request' == child.nodeName)) {
+                if (seen == index) {
+                    return (org.w3c.dom.Element) child
+                }
+                seen++
+            }
+            child = child.nextSibling
+        }
+        throw new OdiseeException("Request ${index} does not exist", OdiseeException.BAD_REQUEST)
     }
 
     /**
@@ -137,7 +153,9 @@ class RequestService implements InitializingBean {
         saveActiveRequest(arg)
         final OfficeConnectionFactory factory = getOfficeConnectionFactory()
         final int active = (int) arg.activeIndex
-        arg.result = OdiseeXmlCategory.toDocument(requestTree(arg), factory, active, [dryRun: arg.dryRun == true])
+        // A tree from a parsed element holds only the active request, so its number is 0.
+        final int number = arg.xml instanceof GPathResult ? active : 0
+        arg.result = OdiseeXmlCategory.toDocument(requestTree(arg), factory, number, [dryRun: arg.dryRun == true])
         if (!arg.dryRun && !arg.result) {
             log.error "${arg.uniqueRequestId}/${active}:" +
                     " Got no result, maybe all instances in the requested group are unwilling to perform?"

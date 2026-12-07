@@ -7,6 +7,7 @@ import groovy.xml.DOMBuilder
 import groovy.xml.XmlSlurper
 import groovy.xml.dom.DOMCategory
 import groovy.xml.slurpersupport.GPathResult
+import org.odisee.api.OdiseeException
 import org.odisee.xml.XmlHelper
 
 import java.nio.file.Files
@@ -62,20 +63,46 @@ class RequestExtractTest extends GroovyTestCase {
     }
 
     void testTheRequestTreeOfAParsedElementEqualsTheTreeOfItsText() {
-        Map arg = RequestContext.create()
-        arg.xml = XmlHelper.parseDocument(TWO_REQUESTS).documentElement
-        GPathResult tree = RequestService.requestTree(arg)
+        GPathResult tree = XmlHelper.toGPath(XmlHelper.parseDocument(TWO_REQUESTS).documentElement)
         GPathResult parsed = new XmlSlurper().parseText(TWO_REQUESTS)
 
-        assertSame(tree, RequestService.requestTree(arg))
         assertEquals(2, tree.request.size())
         assertEquals(outline(parsed), outline(tree))
-        assertEquals('Two', tree.request[1].'@name'.toString())
         assertEquals('second & value', tree.request[1].instructions.userfield[0].text())
         assertEquals('', tree.request[1].'@id'.toString())
         assertEquals('', tree.request[1].template[0].'@outputPath'.toString())
-        assertEquals('group0', OdiseeXmlCategory.groupOf(tree.request[0]))
-        assertEquals('writers', OdiseeXmlCategory.groupOf(tree.request[1]))
+    }
+
+    void testTheRequestTreeHoldsTheActiveRequestWithLaterChangesOfTheElement() {
+        Map arg = RequestContext.create()
+        arg.xml = XmlHelper.parseDocument(TWO_REQUESTS).documentElement
+        GPathResult parsed = new XmlSlurper().parseText(TWO_REQUESTS)
+
+        arg.activeIndex = 0
+        GPathResult first = RequestService.requestTree(arg)
+        assertEquals(1, first.request.size())
+        assertEquals('One', first.request[0].'@name'.toString())
+        assertEquals('group0', OdiseeXmlCategory.groupOf(first.request[0]))
+        assertEquals(outline(parsed.request[0]), outline(first.request[0]))
+
+        // TemplateService writes the path of the template into the element of each request.
+        arg.activeIndex = 1
+        use(DOMCategory) {
+            arg.xml.request[1].template[0].setAttribute('path', '/somewhere/Letter.ott')
+        }
+        GPathResult second = RequestService.requestTree(arg)
+        assertEquals(1, second.request.size())
+        assertEquals('Two', second.request[0].'@name'.toString())
+        assertEquals('/somewhere/Letter.ott', second.request[0].template[0].'@path'.toString())
+        assertEquals('writers', OdiseeXmlCategory.groupOf(second.request[0]))
+
+        arg.activeIndex = 2
+        try {
+            RequestService.requestTree(arg)
+            fail('there is no third request')
+        } catch (OdiseeException e) {
+            assertEquals(OdiseeException.BAD_REQUEST, e.httpStatus)
+        }
     }
 
     private static String outline(GPathResult node) {
