@@ -177,6 +177,7 @@ class InstructionPathsTest extends GroovyTestCase {
         def generated = documents.find { !it.filename.endsWith('_merged.pdf') }
         assertNotNull(merged)
         assertNotNull(generated)
+        assertSame('the merged PDF is the last document', merged, documents.last())
         assertTrue(pdfText(merged.bytes).contains('merge-with-value'))
         assertEquals(pageCount(generated.bytes) + pageCount(Files.readAllBytes(appendix)), pageCount(merged.bytes))
     }
