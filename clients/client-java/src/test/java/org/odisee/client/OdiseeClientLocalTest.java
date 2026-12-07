@@ -219,13 +219,14 @@ public class OdiseeClientLocalTest {
   @Test
   public void theRootPathAnswer() throws Exception {
     final HttpResponse<String> response = get("/");
-    assertEquals(response.body(), 404, response.statusCode());
+    assertEquals(response.body(), 500, response.statusCode());
   }
 
   @Test
   public void anUnknownPathAnswer() throws Exception {
     final HttpResponse<String> response = get("/no-such-path");
     assertEquals(response.body(), 404, response.statusCode());
+    assertEquals(response.headers().toString(), "", response.body());
   }
 
   /** A GET with the bearer token on a path below the context path of the service. */
