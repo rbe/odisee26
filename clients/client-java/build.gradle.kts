@@ -41,6 +41,10 @@ tasks.register<Test>("javaClientOfficeTest") {
     include("**/OdiseeClientLocalTest.class")
     useJUnit()
     maxParallelForks = 1
+    // A failed test prints its message, so the CI log states the reason.
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
     val bootJar = webserviceProject.tasks.named("bootJar", Jar::class)
     systemProperty(
         "odisee.home",
