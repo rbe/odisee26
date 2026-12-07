@@ -62,6 +62,12 @@ RUN apt-get update \
     && ln -s ${ODISEE_HOME}/bin/odictl ${ODISEE_HOME}/.local/bin/odictl \
     && chown -h odisee:odisee ${ODISEE_HOME}/.local/bin/odictl
 
+# The Odisee Basic library, for every LibreOffice instance of this image.
+COPY Odisee.oxt /tmp/Odisee.oxt
+RUN unopkg add --shared --suppress-license /tmp/Odisee.oxt \
+    && unopkg list --shared | grep -q Odisee \
+    && rm -f /tmp/Odisee.oxt
+
 WORKDIR ${ODISEE_HOME}
 COPY --chown=odisee:odisee --chmod=440 LICENSE.txt .
 COPY --chown=odisee:odisee --chmod=550 bin/* bin/

@@ -15,18 +15,15 @@ import org.odisee.io.SafePaths
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption
 
 /**
  * Per-user callback hosts in {@code $ODISEE_HOME/etc/callback-hosts}.
  * One line is {@code username host}. A URL is posted only when its host is listed for that user
  * and is a public external host. Loopback, link-local, RFC 1918, CGNAT, ULA, and internal names
- * are rejected.
+ * are rejected. {@code odictl callback-host} is the only writer.
  */
 @SuppressWarnings('ReturnNullFromCatchBlock') // null means the host is not allowed.
 final class CallbackAllowList {
-
-    private static final Object LOCK = new Object()
 
     private CallbackAllowList() {
     }
@@ -62,29 +59,6 @@ final class CallbackAllowList {
         names
     }
 
-    /**
-     * @return true when this user did not already list the host
-     */
-    static boolean add(String user, String host) {
-        String name = SafePaths.requireSimpleName(user, 'user')
-        String safe = requireHost(host)
-        String normalized = normalizeAllowedHost(safe)
-        synchronized (LOCK) {
-            Path file = location()
-            Files.createDirectories(file.parent)
-            if (hosts(file, name).contains(normalized)) {
-                return false
-            }
-            boolean empty = !Files.exists(file) || Files.size(file) == 0
-            String prefix = empty
-                    ? "# Odisee callback hosts. One line: username host${System.lineSeparator()}# A host listed for one user does not allow another user's callback.${System.lineSeparator()}"
-                    : ''
-            Files.writeString(file, prefix + name + ' ' + safe + System.lineSeparator(), StandardCharsets.UTF_8,
-                    StandardOpenOption.CREATE, StandardOpenOption.APPEND)
-            return true
-        }
-    }
-
     static boolean permits(String user, String url) {
         permits(url, hosts(location(), user))
     }
@@ -114,14 +88,6 @@ final class CallbackAllowList {
         } catch (URISyntaxException ignored) {
             return null
         }
-    }
-
-    static String requireHost(String host) {
-        String value = host == null ? '' : host.trim()
-        if (normalizeAllowedHost(value) == null) {
-            throw new OdiseeException("Invalid callback host '${host}'", OdiseeException.BAD_REQUEST)
-        }
-        value
     }
 
     static String normalizeAllowedHost(String rawHost) {

@@ -44,12 +44,7 @@ class CallbackSecurityTest extends GroovyTestCase {
                 'keycloak',
                 'minio',
         ].each { String forbidden ->
-            try {
-                CallbackAllowList.add('ada', forbidden)
-                fail("accepted ${forbidden}")
-            } catch (OdiseeException e) {
-                assertEquals(OdiseeException.BAD_REQUEST, e.httpStatus)
-            }
+            assertNull("accepted ${forbidden}".toString(), CallbackAllowList.normalizeAllowedHost(forbidden))
         }
 
         Files.createDirectories(CallbackAllowList.location().parent)

@@ -43,19 +43,17 @@
         </instructions>
         <!-- The generated document is post-processed -->
         <post-process>
-            <instructions>
-                <!-- The action is 'merge document with...' -->
-                <action type="merge-with">
-                    <!--
-                        When merging documents we need to know the order:
-                        'result-placeholder' refers to the previously generated document,
-                        'input file' refers to a document to include.
-                    -->
-                    <result-placeholder/>
-                    <!-- A relative path is interpreted as $ODISEE_HOME/var/deploy -->
-                    <input file="pdf/AGB.pdf"/>
-                </action>
-            </instructions>
+            <!-- The action is 'merge document with...' -->
+            <action type="merge-with">
+                <!--
+                    When merging documents we need to know the order:
+                    'result-placeholder' refers to the previously generated document,
+                    'input filename' refers to a document to include.
+                -->
+                <result-placeholder/>
+                <!-- A relative path is interpreted as $ODISEE_HOME/var/user/USERNAME/work -->
+                <input filename="merge/AGB.pdf"/>
+            </action>
         </post-process>
     </request>
 </odisee>
