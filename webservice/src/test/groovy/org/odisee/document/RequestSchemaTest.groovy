@@ -62,6 +62,38 @@ class RequestSchemaTest extends GroovyTestCase {
 </odisee>'''.getBytes('UTF-8'))
     }
 
+    void testInvalidRequestInTheV2NamespaceIsBadRequest() {
+        String xml = '''<odisee xmlns="http://xmlns.odisee.de/v2/request">
+  <request name="HalloOdisee">
+    <template name="HalloOdisee" outputFormat="odt"/>
+    <instructions><no-such-instruction/></instructions>
+  </request>
+</odisee>'''
+        try {
+            RequestSchema.parse(xml.getBytes('UTF-8'))
+            fail('unknown instruction')
+        } catch (OdiseeException e) {
+            assertEquals(OdiseeException.BAD_REQUEST, e.httpStatus)
+        }
+    }
+
+    void testV2RootWithSchemaLocationAndAChildWithoutNamespaceIsAccepted() {
+        String xml = '''<odisee xmlns="http://xmlns.odisee.de/v2/request"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://xmlns.odisee.de/v2/request request.xsd">
+  <request xmlns="" name="HalloOdisee">
+    <template name="HalloOdisee" outputFormat="odt"/>
+    <instructions><userfield name="Hallo">art of coding</userfield></instructions>
+  </request>
+</odisee>'''
+
+        def root = RequestSchema.parse(xml.getBytes('UTF-8'))
+
+        use(DOMCategory) {
+            assertEquals('art of coding', root.request[0].instructions.userfield[0].text())
+        }
+    }
+
     void testShippedV2SampleValidates() {
         InputStream sample = RequestSchema.class.getResourceAsStream('/xml/v2/request.xml')
         assertNotNull(sample)

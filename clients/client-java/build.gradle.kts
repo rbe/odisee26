@@ -58,7 +58,22 @@ tasks.register<Test>("javaClientOfficeTest") {
     )
 }
 
+// The request schema of the webservice is the only copy. xjc reads it next to bindings.xjb.
+val clientSchemaDir = layout.buildDirectory.dir("schema")
+
+val prepareClientSchema = tasks.register<Sync>("prepareClientSchema") {
+    group = "Odisee"
+    description = "Stage request.xsd of the webservice and bindings.xjb for xjc"
+    from(project(":webservice").file("src/main/resources/xml/v2/request.xsd"))
+    from("src/main/schema/bindings.xjb")
+    into(clientSchemaDir)
+}
+
 extensions.configure<com.github.bjornvester.xjc.XjcExtension>("xjc") {
-    xsdDir.set(layout.projectDirectory.dir("src/main/schema"))
-    bindingFiles.from(layout.projectDirectory.file("src/main/schema/bindings.xjb"))
+    xsdDir.set(clientSchemaDir)
+    bindingFiles.from(prepareClientSchema.map { it.destinationDir.resolve("bindings.xjb") })
+}
+
+tasks.named("xjc") {
+    dependsOn(prepareClientSchema)
 }

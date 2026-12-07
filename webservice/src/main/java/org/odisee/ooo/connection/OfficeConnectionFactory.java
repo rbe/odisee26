@@ -23,7 +23,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -65,6 +68,19 @@ public class OfficeConnectionFactory {
   private final Set<OfficeConnection> retired = ConcurrentHashMap.newKeySet();
 
   private final Set<OfficeConnection> dropped = new CopyOnWriteArraySet<>();
+
+  /** One thread puts dropped slots back. A request does not wait for it. */
+  private static final ScheduledExecutorService RECOVERY =
+      Executors.newSingleThreadScheduledExecutor(
+          runnable -> {
+            Thread thread = new Thread(runnable, "odisee-recover");
+            thread.setDaemon(true);
+            return thread;
+          });
+
+  private final AtomicBoolean recovering = new AtomicBoolean(false);
+
+  private ScheduledFuture<?> recovery;
 
   private final AtomicLong generationMillis = new AtomicLong();
 
@@ -154,7 +170,6 @@ public class OfficeConnectionFactory {
     if (shuttingDown.get()) {
       throw new OdiseeServerException("Shutdown in progress");
     }
-    recoverDropped();
     String wanted = group == null || group.isBlank() ? "group0" : group;
     LinkedBlockingQueue<OfficeConnection> queue = queuesByGroup.get(wanted);
     if (queue == null) {
@@ -169,7 +184,6 @@ public class OfficeConnectionFactory {
     if (shuttingDown.get()) {
       throw new OdiseeServerException("Shutdown in progress");
     }
-    recoverDropped();
     String target = groupname == null || groupname.isBlank() ? "group0" : groupname;
     LinkedBlockingQueue<OfficeConnection> queue = queuesByGroup.get(target);
     if (queue == null && !queuesByGroup.isEmpty()) {
@@ -365,9 +379,49 @@ public class OfficeConnectionFactory {
    * @return how many slots rejoined the queue
    */
   public int recoverDropped() {
-    if (queuesByGroup.isEmpty() || dropped.isEmpty()) {
+    if (queuesByGroup.isEmpty() || dropped.isEmpty() || !recovering.compareAndSet(false, true)) {
       return 0;
     }
+    try {
+      return reconnectDropped();
+    } finally {
+      recovering.set(false);
+    }
+  }
+
+  /**
+   * Start the timer that calls {@link #recoverDropped()}. A second call changes nothing while the
+   * timer runs.
+   */
+  synchronized void startRecovery(final long intervalMillis) {
+    if (recovery != null && !recovery.isDone()) {
+      return;
+    }
+    recovery =
+        RECOVERY.scheduleWithFixedDelay(
+            this::recoverOnTimer, intervalMillis, intervalMillis, TimeUnit.MILLISECONDS);
+  }
+
+  private synchronized void stopRecovery() {
+    if (recovery != null) {
+      recovery.cancel(false);
+      recovery = null;
+    }
+  }
+
+  /** An exception would end the timer, so it is logged here. */
+  private void recoverOnTimer() {
+    try {
+      int recovered = recoverDropped();
+      if (recovered > 0) {
+        LOGGER.info("{} dropped office slot(s) rejoined the pool", recovered);
+      }
+    } catch (RuntimeException e) {
+      LOGGER.error("Could not recover a dropped office slot", e);
+    }
+  }
+
+  private int reconnectDropped() {
     int recovered = 0;
     for (OfficeConnection connection : dropped) {
       if (retired.remove(connection)) {
@@ -541,6 +595,7 @@ public class OfficeConnectionFactory {
    */
   public synchronized void shutdown(final boolean cleanup) {
     shuttingDown.getAndSet(true);
+    stopRecovery();
     for (LinkedBlockingQueue<OfficeConnection> queue : queuesByGroup.values()) {
       Iterator<OfficeConnection> iter = queue.iterator();
       while (iter.hasNext()) {
@@ -579,6 +634,7 @@ public class OfficeConnectionFactory {
       throw new OdiseeServerRuntimeException("Initialization error");
     }
     initializeConnections(firstGroup == null ? "group0" : firstGroup, nextAddresses, nextGroups);
+    startRecovery(UnoCall.recoverIntervalMillis());
   }
 
   /**

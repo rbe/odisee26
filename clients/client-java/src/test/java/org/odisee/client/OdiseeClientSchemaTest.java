@@ -2,7 +2,7 @@ package org.odisee.client;
 
 // id: ADR-0001
 
-import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.file.Files;
@@ -14,6 +14,9 @@ import org.junit.Test;
 
 /** The Java client is generated from the same v2 schema the server validates. */
 public class OdiseeClientSchemaTest {
+
+  private static final Path REQUEST_SCHEMA =
+      Path.of("../../webservice/src/main/resources/xml/v2/request.xsd");
 
   @Test
   public void marshalledRequestMatchesThePublishedSchema() throws Exception {
@@ -30,13 +33,16 @@ public class OdiseeClientSchemaTest {
     assertTrue(xml.contains(">Odisee<"));
 
     SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI)
-        .newSchema(Path.of("src/main/schema/request.xsd").toFile())
+        .newSchema(REQUEST_SCHEMA.toFile())
         .newValidator()
         .validate(new StreamSource(out.toFile()));
+  }
 
-    assertArrayEquals(
-        Files.readAllBytes(Path.of("../../webservice/src/main/resources/xml/v2/request.xsd")),
-        Files.readAllBytes(Path.of("src/main/schema/request.xsd")));
+  @Test
+  public void theJaxbContextOfThePackageIsBuiltOnce() throws Exception {
+    assertSame(
+        OdiseeJaxbHelper.contextOf(de.odisee.xml.server.request.Request.class),
+        OdiseeJaxbHelper.contextOf(de.odisee.xml.server.request.Request.class));
   }
 
   @Test
@@ -52,7 +58,7 @@ public class OdiseeClientSchemaTest {
     assertTrue(xml.contains("http://xmlns.odisee.de/v2/request"));
 
     SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI)
-        .newSchema(Path.of("src/main/schema/request.xsd").toFile())
+        .newSchema(REQUEST_SCHEMA.toFile())
         .newValidator()
         .validate(new StreamSource(out.toFile()));
 
@@ -86,7 +92,7 @@ public class OdiseeClientSchemaTest {
     assertTrue(xml.contains(">beta<"));
 
     SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI)
-        .newSchema(Path.of("src/main/schema/request.xsd").toFile())
+        .newSchema(REQUEST_SCHEMA.toFile())
         .newValidator()
         .validate(new StreamSource(out.toFile()));
   }
@@ -110,7 +116,7 @@ public class OdiseeClientSchemaTest {
     assertTrue(xml.contains("Standard.Module1.Second"));
 
     SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI)
-        .newSchema(Path.of("src/main/schema/request.xsd").toFile())
+        .newSchema(REQUEST_SCHEMA.toFile())
         .newValidator()
         .validate(new StreamSource(out.toFile()));
   }

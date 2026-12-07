@@ -23,19 +23,33 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.Writer;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class OdiseeJaxbHelper {
 
+  /** A JAXBContext is thread-safe and costly to build. One per package is kept. */
+  private static final Map<String, JAXBContext> CONTEXTS = new ConcurrentHashMap<>();
+
   private OdiseeJaxbHelper() {
     throw new AssertionError();
+  }
+
+  static JAXBContext contextOf(final Class<?> clazz) throws JAXBException {
+    final String packageName = clazz.getPackage().getName();
+    JAXBContext context = CONTEXTS.get(packageName);
+    if (context == null) {
+      context = JAXBContext.newInstance(packageName);
+      CONTEXTS.put(packageName, context);
+    }
+    return context;
   }
 
   @SuppressWarnings({"unchecked"})
   public static <T> T unmarshal(final Class<T> clazz, final File file) {
     T odisee;
     try {
-      // create a JAXBContext capable of handling classes generated into package
-      JAXBContext jaxbContext = JAXBContext.newInstance(clazz.getPackage().getName());
+      JAXBContext jaxbContext = contextOf(clazz);
       // create an Unmarshaller
       Unmarshaller unmarshaller = jaxbContext.createUnmarshaller();
       // unmarshal an instance document into a tree of Java content
@@ -50,8 +64,7 @@ public final class OdiseeJaxbHelper {
   public static <T> void marshal(
       final Class<T> clazz, final T objectToMarshal, final Writer writer) {
     try {
-      // create a JAXBContext capable of handling classes generated into package
-      JAXBContext jaxbContext = JAXBContext.newInstance(clazz.getPackage().getName());
+      JAXBContext jaxbContext = contextOf(clazz);
       // create a Marshaller and do marshal
       Marshaller marshaller = jaxbContext.createMarshaller();
       marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, Boolean.TRUE);
@@ -65,8 +78,7 @@ public final class OdiseeJaxbHelper {
   public static <T> void marshal(
       final Class<T> clazz, final T objectToMarshal, final OutputStream stream) {
     try {
-      // create a JAXBContext capable of handling classes generated into package
-      JAXBContext jaxbContext = JAXBContext.newInstance(clazz.getPackage().getName());
+      JAXBContext jaxbContext = contextOf(clazz);
       // create a Marshaller and do marshal
       Marshaller marshaller = jaxbContext.createMarshaller();
       marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, Boolean.TRUE);
@@ -78,8 +90,7 @@ public final class OdiseeJaxbHelper {
 
   public static <T> void marshal(final Class<T> clazz, final T objectToMarshal, final File file) {
     try {
-      // create a JAXBContext capable of handling classes generated into package
-      JAXBContext jaxbContext = JAXBContext.newInstance(clazz.getPackage().getName());
+      JAXBContext jaxbContext = contextOf(clazz);
       // create a Marshaller and do marshal
       Marshaller marshaller = jaxbContext.createMarshaller();
       marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, Boolean.TRUE);

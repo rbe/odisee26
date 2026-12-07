@@ -15,19 +15,15 @@ import org.odisee.io.SafePaths
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
-import java.nio.file.attribute.PosixFilePermission
-import java.nio.file.attribute.PosixFilePermissions
 
 /**
  * {@code $ODISEE_HOME/etc/buckets}. One line per user:
  * {@code username endpoint region bucket accessKey secret}.
  * The file is read on each store. A restart is not required.
+ * {@code odictl bucket} is the only writer.
  * The secret is the rest of the line, so it may contain spaces.
  */
 final class BucketFile {
-
-    private static final Object LOCK = new Object()
 
     private BucketFile() {
     }
@@ -85,44 +81,6 @@ final class BucketFile {
         record
     }
 
-    /**
-     * @return true when the user had no bucket yet
-     */
-    static boolean save(String user, String endpoint, String region, String bucket, String accessKey, String secret) {
-        Record record = record(user, endpoint, region, bucket, accessKey, secret)
-        synchronized (LOCK) {
-            Path file = location()
-            List<String> lines = []
-            boolean replaced = false
-            if (file != null && Files.exists(file)) {
-                Files.readAllLines(file, StandardCharsets.UTF_8).each { String line ->
-                    String trimmed = line.trim()
-                    if (!trimmed || trimmed.startsWith('#')) {
-                        lines << line
-                        return
-                    }
-                    Record existing = parseLine(trimmed)
-                    if (existing.user == record.user) {
-                        if (!replaced) {
-                            lines << format(record)
-                            replaced = true
-                        }
-                        return
-                    }
-                    lines << line
-                }
-            } else {
-                lines << '# Odisee object storage. One line: username endpoint region bucket accessKey secret'
-                lines << '# The server reads this file on each store. A restart is not required.'
-            }
-            if (!replaced) {
-                lines << format(record)
-            }
-            write(file, lines)
-            return !replaced
-        }
-    }
-
     static Record parseLine(String line) {
         String[] parts = (line == null ? '' : line.trim()).split(/\s+/, 6)
         if (parts.length < 6) {
@@ -142,10 +100,6 @@ final class BucketFile {
             throw new OdiseeException('A secret is required', OdiseeException.BAD_REQUEST)
         }
         new Record(name, url, regionName, bucketName, keyId, secretValue)
-    }
-
-    static String format(Record record) {
-        [record.user, record.endpoint, record.region, record.bucket, record.accessKey, record.secret].join(' ')
     }
 
     private static String requireEndpoint(String endpoint) {
@@ -177,31 +131,6 @@ final class BucketFile {
             throw new OdiseeException("Invalid ${label} '${value}'", OdiseeException.BAD_REQUEST)
         }
         token
-    }
-
-    private static void write(Path file, List<String> lines) {
-        if (file == null) {
-            throw new OdiseeException('Bucket file is not configured', OdiseeException.SERVER_ERROR)
-        }
-        Files.createDirectories(file.parent)
-        Path tmp = Files.createTempFile(file.parent, 'buckets', '.tmp')
-        try {
-            Files.write(tmp, lines, StandardCharsets.UTF_8)
-            ownerOnly(tmp)
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-            ownerOnly(file)
-        } finally {
-            // After a successful move the temp file is gone and this does nothing.
-            Files.deleteIfExists(tmp)
-        }
-    }
-
-    private static void ownerOnly(Path file) {
-        try {
-            Set<PosixFilePermission> perms = PosixFilePermissions.fromString('rw-------')
-            Files.setPosixFilePermissions(file, perms)
-        } catch (UnsupportedOperationException ignored) {
-        }
     }
 
 }

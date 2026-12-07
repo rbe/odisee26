@@ -98,4 +98,33 @@ if ($outputRaw !== $expectedOutput) {
     fail_test("PHP output/format JSON mismatch:\n" . $outputRaw);
 }
 
+// The two sample requests with three requests each.
+foreach (array('test_HalloOdisee_multiple_pdf.xml', 'test_HalloOdisee_multiple_merge_pdf.xml') as $sample) {
+    $sampleDoc = new DOMDocument();
+    if (!$sampleDoc->load(dirname(__FILE__) . '/' . $sample)) {
+        fail_test('Cannot load ' . $sample);
+    }
+    $sampleJson = json_decode(OdiseeJson::fromDom($sampleDoc), true);
+    if (count($sampleJson['request']) !== 3) {
+        fail_test($sample . ' must hold three requests');
+    }
+    foreach ($sampleJson['request'] as $index => $sampleRequest) {
+        $number = $index + 1;
+        if ($sampleRequest['name'] !== 'HalloOdisee' . $number
+            || $sampleRequest['instructions'][0]['value'] !== 'Hallo Odisee ' . $number) {
+            fail_test($sample . ': request ' . $number . ' was not converted');
+        }
+    }
+    $hasMerge = isset($sampleJson['request'][2]['postProcess']);
+    if ($hasMerge !== ($sample === 'test_HalloOdisee_multiple_merge_pdf.xml')) {
+        fail_test($sample . ': unexpected post-process of request 3');
+    }
+    if ($hasMerge) {
+        $sampleInput = $sampleJson['request'][2]['postProcess']['action'][0]['content'][1];
+        if ($sampleInput['element'] !== 'input' || $sampleInput['filename'] !== 'merge/AGB.pdf') {
+            fail_test($sample . ': merge input was not converted');
+        }
+    }
+}
+
 echo "ok\n";

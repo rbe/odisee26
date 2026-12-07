@@ -149,9 +149,10 @@ class DeliveryTest extends GroovyTestCase {
     }
 
     void testBucketFileIsReadOnEachStore() {
-        assertTrue(BucketFile.save('ada', 'http://127.0.0.1:9000', 'us-east-1', 'one', 'minio', 'minio-secret'))
+        Files.createDirectories(BucketFile.location().parent)
+        Files.writeString(BucketFile.location(), 'ada http://127.0.0.1:9000 us-east-1 one minio minio-secret\n')
         assertEquals('one', BucketFile.require('ada').bucket)
-        assertFalse(BucketFile.save('ada', 'http://127.0.0.1:9000', 'us-east-1', 'two', 'minio', 'minio secret'))
+        Files.writeString(BucketFile.location(), 'ada http://127.0.0.1:9000 us-east-1 two minio minio secret\n')
         assertEquals('two', BucketFile.require('ada').bucket)
         assertEquals('minio secret', BucketFile.require('ada').secret)
         Files.writeString(BucketFile.location(), 'ada http://10.1.2.3:9000 us-east-1 three minio minio-secret\n')
@@ -260,6 +261,13 @@ class DeliveryTest extends GroovyTestCase {
         }
         assertEquals(1, saved.size())
         assertBytes('%PDF-archived'.getBytes('UTF-8'), Files.readAllBytes(saved[0]))
+        // An archive keeps the request XML: the whole request and the active request.
+        List<java.nio.file.Path> requestFiles = []
+        Files.walk(TenantPaths.outputDir(ada)).withCloseable { stream ->
+            stream.filter { Files.isRegularFile(it) && it.fileName.toString().endsWith('.xml') }
+                    .forEach { requestFiles << it }
+        }
+        assertEquals(2, requestFiles.size())
     }
 
     private static OdiseeService fakeOdiseeService(byte[] pdfBytes) {
@@ -297,7 +305,12 @@ class DeliveryTest extends GroovyTestCase {
     }
 
     private void configure(String user, String bucket) {
-        BucketFile.save(user, 'http://127.0.0.1:9000', 'us-east-1', bucket, 'minio', 'minio-secret')
+        // odictl bucket writes this file in production: one line per user.
+        Path file = BucketFile.location()
+        Files.createDirectories(file.parent)
+        List<String> lines = Files.exists(file) ? Files.readAllLines(file).findAll { !it.startsWith("${user} ") } : []
+        lines << "${user} http://127.0.0.1:9000 us-east-1 ${bucket} minio minio-secret".toString()
+        Files.write(file, lines)
     }
 
     private static Document document() {

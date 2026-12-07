@@ -26,6 +26,7 @@ import com.sun.star.text.XTextRange
 import com.sun.star.uno.Any
 import org.odisee.api.OdiseeException
 import org.odisee.debug.Profile
+import org.odisee.io.PublicAddress
 import org.odisee.uno.UnoCategory
 
 import java.nio.file.Path
@@ -111,73 +112,7 @@ class OOoImageCategory {
     }
 
     static boolean isInternalOrReservedAddress(final InetAddress address) {
-        if (address == null) {
-            return true
-        }
-        if (address.anyLocalAddress
-                || address.loopbackAddress
-                || address.linkLocalAddress
-                || address.siteLocalAddress
-                || address.multicastAddress) {
-            return true
-        }
-        byte[] bytes = address.address
-        if (bytes == null) {
-            return true
-        }
-        if (bytes.length == 4) {
-            return isDisallowedIpv4(bytes, 0)
-        }
-        if (bytes.length == 16) {
-            int b0 = bytes[0] & 0xFF
-            int b1 = bytes[1] & 0xFF
-            if ((b0 & 0xFE) == 0xFC) {
-                return true
-            }
-            if (b0 == 0xFE && (b1 & 0xC0) == 0x80) {
-                return true
-            }
-            boolean zerosPrefix = (0..<10).every { int idx -> bytes[idx] == (byte) 0 }
-            if (zerosPrefix) {
-                int b10 = bytes[10] & 0xFF
-                int b11 = bytes[11] & 0xFF
-                if ((b10 == 0 && b11 == 0) || (b10 == 0xFF && b11 == 0xFF)) {
-                    return isDisallowedIpv4(bytes, 12)
-                }
-            }
-            if (b0 == 0x00 && b1 == 0x64 && (bytes[2] & 0xFF) == 0xFF && (bytes[3] & 0xFF) == 0x9B
-                    && (4..<12).every { int idx -> bytes[idx] == (byte) 0 }) {
-                return isDisallowedIpv4(bytes, 12)
-            }
-        }
-        false
-    }
-
-    private static boolean isDisallowedIpv4(final byte[] bytes, final int offset) {
-        int b0 = bytes[offset] & 0xFF
-        int b1 = bytes[offset + 1] & 0xFF
-        if (b0 == 0 || b0 == 10 || b0 == 127) {
-            return true
-        }
-        if (b0 == 100 && (b1 & 0xC0) == 64) {
-            return true
-        }
-        if (b0 == 169 && b1 == 254) {
-            return true
-        }
-        if (b0 == 172 && b1 >= 16 && b1 <= 31) {
-            return true
-        }
-        if (b0 == 192 && b1 == 168) {
-            return true
-        }
-        if (b0 == 198 && (b1 == 18 || b1 == 19)) {
-            return true
-        }
-        if (b0 >= 224) {
-            return true
-        }
-        false
+        !PublicAddress.isPublic(address)
     }
 
     /**

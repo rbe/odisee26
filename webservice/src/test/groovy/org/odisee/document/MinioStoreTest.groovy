@@ -45,7 +45,8 @@ class MinioStoreTest extends GroovyTestCase {
         String bucket = setting('odisee.minio.bucket')
         String accessKey = setting('odisee.minio.accessKey')
         String secret = setting('odisee.minio.secret')
-        BucketFile.save('odisee', endpoint, region, bucket, accessKey, secret)
+        Files.createDirectories(BucketFile.location().parent)
+        Files.writeString(BucketFile.location(), "odisee ${endpoint} ${region} ${bucket} ${accessKey} ${secret}\n".toString())
         BucketFile.Record record = BucketFile.require('odisee')
 
         S3Client client = open(record)

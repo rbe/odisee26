@@ -1,4 +1,6 @@
-FROM docker.io/library/ubuntu:26.04 AS packages
+# The stage `office` holds LibreOffice, the JRE, the user, and Odisee.oxt.
+# The LibreOffice test image is built from this stage, so the tests use the office of a delivery.
+FROM docker.io/library/ubuntu:26.04 AS office
 
 ENV TZ=Europe/Berlin \
     LANG=en_US.UTF-8 \
@@ -61,6 +63,14 @@ RUN apt-get update \
         ${ODISEE_HOME}/.local \
     && ln -s ${ODISEE_HOME}/bin/odictl ${ODISEE_HOME}/.local/bin/odictl \
     && chown -h odisee:odisee ${ODISEE_HOME}/.local/bin/odictl
+
+# The Odisee Basic library, for every LibreOffice instance of this image.
+COPY Odisee.oxt /tmp/Odisee.oxt
+RUN unopkg add --shared --suppress-license /tmp/Odisee.oxt \
+    && unopkg list --shared | grep -q Odisee \
+    && rm -f /tmp/Odisee.oxt
+
+FROM office AS packages
 
 WORKDIR ${ODISEE_HOME}
 COPY --chown=odisee:odisee --chmod=440 LICENSE.txt .

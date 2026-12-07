@@ -12,6 +12,7 @@ import org.w3c.dom.Element
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.security.Principal
 import java.util.concurrent.Executor
 
@@ -127,8 +128,8 @@ class JobApiTest extends GroovyTestCase {
         }
         jobs.executor = inline()
         jobs.poster = { URI uri, String body -> posted = true }
-        CallbackAllowList.add('bee', '203.0.113.5')
-        CallbackAllowList.add(ada, 'hooks.example')
+        allowCallbackHost('bee', '203.0.113.5')
+        allowCallbackHost(ada, 'hooks.example')
         jobs.submit(principal(ada), request(), 'http://203.0.113.5/done')
 
         assertFalse(posted)
@@ -150,7 +151,7 @@ class JobApiTest extends GroovyTestCase {
         }
         server.start()
         try {
-            CallbackAllowList.add(ada, 'hooks.example')
+            allowCallbackHost(ada, 'hooks.example')
             JobService jobs = service(ada) { Document document ->
                 document.filename = 'Letter.pdf'
                 document.bytes = 'pdf'.getBytes('UTF-8')
@@ -213,20 +214,21 @@ class JobApiTest extends GroovyTestCase {
         }
     }
 
+    // odictl callback-host writes this file in production.
+    private static void allowCallbackHost(String user, String host) {
+        Files.createDirectories(CallbackAllowList.location().parent)
+        Files.writeString(CallbackAllowList.location(), "${user} ${host}\n".toString(),
+                StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+    }
+
     void testCallbackHostIsPerUser() {
-        assertTrue(CallbackAllowList.add('ada', 'Hooks.Example'))
-        assertFalse(CallbackAllowList.add('ada', 'hooks.example'))
-        assertTrue(CallbackAllowList.add('bee', 'hooks.example'))
+        allowCallbackHost('ada', 'Hooks.Example')
+        allowCallbackHost('bee', 'hooks.example')
         assertTrue(CallbackAllowList.hosts(CallbackAllowList.location(), 'ada').contains('hooks.example'))
         assertTrue(CallbackAllowList.permits('ada', 'https://HOOKS.example/done'))
         assertTrue(CallbackAllowList.permits('bee', 'https://hooks.example/done'))
         assertFalse(CallbackAllowList.permits('cara', 'https://hooks.example/done'))
-        try {
-            CallbackAllowList.add('ada', 'https://hooks.example/done')
-            fail('url is not a host')
-        } catch (OdiseeException e) {
-            assertEquals(OdiseeException.BAD_REQUEST, e.httpStatus)
-        }
+        assertNull(CallbackAllowList.normalizeAllowedHost('https://hooks.example/done'))
         assertFalse(CallbackAllowList.permits('ada', 'file:///tmp/x'))
         assertFalse(CallbackAllowList.permits('ada', 'not a url'))
     }

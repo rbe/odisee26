@@ -71,7 +71,11 @@ class OdiseeService {
                 arg.requestDir = TenantPaths.outputDir(user).resolve(arg.uniqueRequestId.toString())
                 Files.createDirectories(arg.requestDir)
             }
-            requestService.extractRequestAndSaveToDisk(arg, OdiseeConstant.MINUS_ONE)
+            // The request XML is a file only where the request folder stays: an archive or a job.
+            arg.keepRequestFiles = !dryRun && !cleanupRequestDir
+            if (arg.keepRequestFiles) {
+                requestService.extractRequestAndSaveToDisk(arg, OdiseeConstant.MINUS_ONE)
+            }
             use(DOMCategory) {
                 arg.xml.'request'.eachWithIndex { request, i ->
                     arg.activeIndex = i
@@ -82,11 +86,12 @@ class OdiseeService {
                     templateService.checkPaths(arg)
                     requestService.processSingleRequest(arg)
                     if (!dryRun) {
-                        postProcessService.postProcessRequest(arg)
                         arg.result.output.each { file ->
                             if (!arg.document) arg.document = []
                             arg.document << storageService.createDocument(data: file)
                         }
+                        // A merged PDF follows the generated one. HTTP and a job return the last document.
+                        postProcessService.postProcessRequest(arg)
                     }
                 }
             }

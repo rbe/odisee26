@@ -13,6 +13,7 @@ package org.odisee.writer
 
 import com.sun.star.beans.XPropertySet
 import com.sun.star.container.NoSuchElementException
+import com.sun.star.container.XNameAccess
 import com.sun.star.container.XNamed
 import com.sun.star.lang.XComponent
 import com.sun.star.table.XCell
@@ -22,6 +23,7 @@ import com.sun.star.text.XText
 import com.sun.star.text.XTextTable
 import com.sun.star.text.XTextTablesSupplier
 import com.sun.star.uno.Any
+import com.sun.star.uno.UnoRuntime
 import groovy.util.logging.Log
 import org.odisee.api.OdiseeException
 import org.odisee.debug.Profile
@@ -70,25 +72,31 @@ class OOoTextTableCategory {
                     return null
                 }
                 XTextTablesSupplier xTextTablesSupplier = component == null ? null : (XTextTablesSupplier) component.uno(XTextTablesSupplier)
-                def tables = xTextTablesSupplier?.textTables
-                if (tables == null) {
-                    return null
-                }
-                try {
-                    Object raw = tables.getByName(name)
-                    if (raw instanceof Any) {
-                        raw = ((Any) raw).object
-                    }
-                    if (raw instanceof XTextTable) {
-                        return (XTextTable) raw
-                    }
-                    raw == null ? null : (XTextTable) raw.uno(XTextTable)
-                } catch (NoSuchElementException e) {
-                    log.warning "Cannot find ${name}"
-                    return null
-                }
+                tableByName(xTextTablesSupplier?.textTables, name)
             }
         }) as XTextTable
+    }
+
+    /**
+     * The table with this name in the text tables of a document, or null.
+     */
+    static XTextTable tableByName(XNameAccess tables, String name) {
+        if (tables == null || !name) {
+            return null
+        }
+        try {
+            Object raw = tables.getByName(name)
+            if (raw instanceof Any) {
+                raw = ((Any) raw).object
+            }
+            if (raw instanceof XTextTable) {
+                return (XTextTable) raw
+            }
+            raw == null ? null : (XTextTable) UnoRuntime.queryInterface(XTextTable, raw)
+        } catch (NoSuchElementException e) {
+            log.warning "Cannot find ${name}"
+            return null
+        }
     }
 
     /**
@@ -193,14 +201,33 @@ class OOoTextTableCategory {
      */
     static void setTextTableCellContent(XTextTable textTable, Integer row, Integer column, Object content) {
         Profile.time "OOoTextTableCategory.setTextTableCellContent(textTable=$textTable, row=$row, column=$column, content=$content)", {
-            ensureTextTableCapacity(textTable, row, column)
             use(UnoCategory) {
-                XCell xCell = getTextTableCell(textTable, row, column)
+                // A cell that exists needs no check of the row count and the column count.
+                XCell xCell = existingCell(textTable, row, column)
+                if (xCell == null) {
+                    ensureTextTableCapacity(textTable, row, column)
+                    xCell = getTextTableCell(textTable, row, column)
+                }
                 if (xCell) {
                     XText xText = (XText) xCell.uno(XText)
                     xText.string = (content ?: '') as String
                 }
             }
+        }
+    }
+
+    /**
+     * The cell at this position, or null when the table does not have it.
+     */
+    // The rule means java.lang.IndexOutOfBoundsException. This is the checked exception of LibreOffice with the same name.
+    @SuppressWarnings('CatchIndexOutOfBoundsException')
+    static XCell existingCell(XTextTable textTable, Integer row, Integer column) {
+        try {
+            XCellRange xCellRange = (XCellRange) UnoRuntime.queryInterface(XCellRange, textTable)
+            xCellRange?.getCellByPosition(column, row)
+        } catch (com.sun.star.lang.IndexOutOfBoundsException e) {
+            // LibreOffice reports a position outside the table this way.
+            null
         }
     }
 
@@ -355,15 +382,22 @@ class OOoTextTableCategory {
      */
     static void set(XComponent component, String name, Object value) {
         Profile.time "OOoTextTableCategory.set(component=$component, name=$name, value=$value)", {
-            Map m = Coordinate.parseCoordinate(name)
-            String tableName = m.table as String
-            XTextTable xTextTable = getTextTable(component, tableName)
-            if (null != xTextTable) {
-                set(xTextTable, name, value)
-            } else {
-                log.warning "Coordinate ${name} did not resolve to a table"
-                throw new OdiseeException("Text table '${tableName ?: name}' was not found", OdiseeException.UNPROCESSABLE)
-            }
+            setInTables(WriterContainers.of(null, component).textTables(), name, value)
+        }
+    }
+
+    /**
+     * Set a cell or a table by a coordinate such as {@code Tabelle1!A4} in the text tables of a document.
+     */
+    static void setInTables(XNameAccess tables, String name, Object value) {
+        Map m = Coordinate.parseCoordinate(name)
+        String tableName = m.table as String
+        XTextTable xTextTable = tableByName(tables, tableName)
+        if (null != xTextTable) {
+            set(xTextTable, name, value)
+        } else {
+            log.warning "Coordinate ${name} did not resolve to a table"
+            throw new OdiseeException("Text table '${tableName ?: name}' was not found", OdiseeException.UNPROCESSABLE)
         }
     }
 
