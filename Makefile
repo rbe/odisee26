@@ -85,7 +85,6 @@ IMAGE ?= ghcr.io/rbe/odisee26
 PACKAGE ?= rbe/odisee26
 KEEP_VERSIONS ?= 2
 SDLC_JOBS ?= setup build test publish-container publish-github
-SDLC_CI ?= setup build test report
 HELP_LEAD ?= Odisee. The Makefile is the interface. A laptop and CI run the same targets.
 CI_IMAGE ?= localhost/odisee26:ci
 OWNER ?= rbe
