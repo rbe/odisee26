@@ -61,7 +61,7 @@
 IMAGE ?= ghcr.io/rbe/odisee26
 PACKAGE ?= rbe/odisee26
 KEEP_VERSIONS ?= 2
-SDLC_JOBS ?= setup build test publish-container publish-github
+SDLC_JOBS ?= setup build test publish-container
 HELP_LEAD ?= Odisee. The Makefile is the interface. A laptop and CI run the same targets.
 CI_IMAGE ?= localhost/odisee26:ci
 OWNER ?= rbe
@@ -145,6 +145,16 @@ GH_REPO ?= $(PACKAGE)
 # CI runs it.
 CONTAINER_GATES = integration
 
+# Release: keep when the project publishes a GitHub release with one
+# file as asset. RELEASE_FILE is the built file, and RELEASE_ASSET is
+# its name in the release. $$version is MAJOR.MINOR.PATCH-run. The
+# tested JAR of the JAR block is the default.
+SDLC_JOBS += publish-github
+RELEASE_FILE ?= build/dist/odisee-linux-x86_64.zip
+RELEASE_ASSET ?= build/dist/odisee-$$version-linux-x86_64.zip
+RELEASE_TITLE ?= Odisee
+# End of Release.
+
 include .claude/skills/r-github-pipeline/sdlc.mk
 # wrapper, jvm-tooling, and podman-socket, and the GRADLE_RUN line. GRADLE_IMAGE, JDK_IMAGE, and GRADLE_VERSION above win over its defaults.
 include .claude/skills/r-jvm/jvm.mk
@@ -159,7 +169,8 @@ PHP_IMAGE ?= docker.io/library/php:8.3-cli-alpine
 ifeq ($(value TOOLS),host)
 PHP_RUN =
 else
-PHP_RUN = podman run --rm --network none -v "$(CURDIR)":/work:Z -w /work $(PHP_IMAGE)
+TOOL_RUN_ARGS = --network none
+PHP_RUN = $(TOOL_RUN) $(PHP_IMAGE)
 endif
 
 .PHONY: ensure-podman gradle-image stack user token test-office test-minio test-java test-php pull rm clean-images
@@ -211,9 +222,6 @@ test-office: ## Match CI: LibreOffice tests 1-3 and one request per instruction.
 test-minio: ## MinIO store test. Starts its own container, not the compose stack
 	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
 	$(GRADLE_PODMAN) :webservice:minioTest
-
-publish-github: ## Match CI: release MAJOR.MINOR.PATCH-run with the Linux zip
-	@$(call SDLC_LOG,publish-github,_publish-github)
 
 stack: ## Local stack. Build the image and start odisee on 8080, MinIO on 9000, and Keycloak on 8180
 	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
@@ -305,7 +313,7 @@ _test:
 	$(THIS_MAKE) --no-print-directory gradle-image; \
 	$(GRADLE) :webservice:test :clients:client-java:test :oxt:test :test jacocoTestReport; \
 	$(THIS_MAKE) --no-print-directory test-php; \
-	printf '# test\n\nJUnit XML is under each project build/test-results. Coverage is in build/reports/jacoco.\n' > build/summaries/test.md
+	printf '# test\n\nJUnit XML is under build/test-results/<project>. Coverage is in build/reports/jacoco.\n' > build/summaries/test.md
 
 _test-java:
 	@set -eu; \
@@ -314,17 +322,25 @@ _test-java:
 	$(GRADLE_PODMAN) :clients:client-java:javaClientOfficeTest; \
 	printf '# test-java\n\nJava client office proof.\n' > build/summaries/test-java.md
 
+# Release: keep with the Release block of Part 1.
+.PHONY: publish-github
+
+publish-github: ## Match CI: release MAJOR.MINOR.PATCH-run with the tested file
+	@$(call SDLC_LOG,publish-github,_publish-github)
+
 _publish-github:
 	@set -eu; \
-	test -f build/dist/odisee-linux-x86_64.zip; \
+	test -f $(RELEASE_FILE); \
 	version=$$($(THIS_MAKE) -s --no-print-directory version); \
-	asset=build/dist/odisee-$$version-linux-x86_64.zip; \
-	cp build/dist/odisee-linux-x86_64.zip "$$asset"; \
+	asset=$(RELEASE_ASSET); \
+	cp $(RELEASE_FILE) "$$asset"; \
 	$(THIS_MAKE) --no-print-directory gh-image; \
 	if $(GH) release view "$$version" -R "$(PACKAGE)" >/dev/null 2>&1; then \
-		$(GH) release upload "$$version" "$$asset" -R "$(PACKAGE)" --clobber; \
+	  $(GH) release upload "$$version" "$$asset" -R "$(PACKAGE)" --clobber; \
 	else \
-		$(GH) release create "$$version" "$$asset" -R "$(PACKAGE)" --title "$$version" \
-			--notes "Odisee $$version." --target "$$(git rev-parse HEAD)"; \
+	  $(GH) release create "$$version" "$$asset" -R "$(PACKAGE)" --title "$$version" \
+	    --notes "$(RELEASE_TITLE) $$version." --target "$$(git rev-parse HEAD)"; \
 	fi; \
-	printf '# publish-github\n\nStatus: released\nRelease: %s\n' "$$version" > build/summaries/publish-github.md
+	mkdir -p build/summaries; \
+	printf '\# publish-github\n\nStatus: released\nRelease: %s\n' "$$version" > build/summaries/publish-github.md
+# End of Release.

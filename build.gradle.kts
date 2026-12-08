@@ -98,6 +98,10 @@ subprojects {
         filter {
             isFailOnNoMatchingTests = false
         }
+        // The JUnit XML and the HTML report of each project go under the root build/,
+        // where the artifact report-test of ci.yml collects them.
+        reports.junitXml.outputLocation.set(rootProject.layout.buildDirectory.dir("test-results/${project.name}/$name"))
+        reports.html.outputLocation.set(rootProject.layout.buildDirectory.dir("reports/tests/${project.name}/$name"))
     }
 }
 

@@ -58,7 +58,7 @@ tasks.register<Test>("javaClientOfficeTest") {
     )
     systemProperty(
         "odisee.serverLog",
-        layout.buildDirectory.file("java-client-server.log").get().asFile.absolutePath,
+        rootProject.layout.buildDirectory.file("logs/java-client-server.log").get().asFile.absolutePath,
     )
 }
 
