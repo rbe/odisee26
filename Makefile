@@ -65,16 +65,15 @@ SDLC_JOBS ?= setup build test publish-container
 HELP_LEAD ?= Odisee. The Makefile is the interface. A laptop and CI run the same targets.
 CI_IMAGE ?= localhost/odisee26:ci
 OWNER ?= rbe
-# setup, build, and test run the Gradle wrapper in Podman, in the image
-# that `make gradle-image` builds from gradle/Containerfile (JDK 21, make,
-# git, and the podman client). The work tree is mounted at its own path,
-# so a path in a test is the same path on the host. The Gradle cache is
-# $HOME/.gradle on the host. The image tag holds the checksum of
-# gradle/Containerfile, so a changed Containerfile builds a new image.
+# setup, build, and test run the Gradle wrapper in Podman, in the tool image
+# that jvm.mk builds from gradle/Containerfile (JDK 21, make, git, and the
+# podman client). GRADLE_TOOL_IMAGE names it. The work tree is mounted at its
+# own path, so a path in a test is the same path on the host.
 JDK_IMAGE ?= docker.io/library/eclipse-temurin:21-jdk
 # jvm.mk would default GRADLE_VERSION to another version. This project uses the wrapper version below.
 GRADLE_VERSION ?= 8.14.5
-GRADLE_IMAGE ?= localhost/odisee26-gradle:21-$(shell cksum < gradle/Containerfile | cut -d ' ' -f 1)
+# GRADLE_IMAGE is the stock Gradle image of make wrapper. Its JDK is 21, as JDK_IMAGE is.
+GRADLE_IMAGE ?= docker.io/library/gradle:$(GRADLE_VERSION)-jdk21
 # GRADLE_RUN of jvm.mk builds the podman run line: the network, the Maven mirror,
 # CI, the Gradle cache, and the work tree. GRADLE_RUN_ARGS adds what is local here:
 # --init, GITHUB_RUN_NUMBER, and the work tree mounted at its own path, so a path in a
@@ -82,7 +81,7 @@ GRADLE_IMAGE ?= localhost/odisee26-gradle:21-$(shell cksum < gradle/Containerfil
 # adds more arguments, such as -e for a proxy, in the environment or with
 # `make GRADLE_RUN_ARGS=...`. `override` keeps the mount when a caller sets the variable.
 override GRADLE_RUN_ARGS += --init -e GITHUB_RUN_NUMBER -v "$(CURDIR)":"$(CURDIR)":Z -w "$(CURDIR)"
-GRADLE = $(GRADLE_RUN) $(GRADLE_IMAGE) ./gradlew --no-daemon --console=plain
+GRADLE = $(GRADLE_RUN) $(GRADLE_TOOL_IMAGE) ./gradlew --no-daemon --console=plain
 # The targets that start containers from Gradle (test-java, test-office,
 # test-minio, stack, stop, rm, clean-images) run the same
 # image with the Podman socket of the host and the host network. The
@@ -92,7 +91,7 @@ GRADLE = $(GRADLE_RUN) $(GRADLE_IMAGE) ./gradlew --no-daemon --console=plain
 # Host mode (TOOLS=host) comes from jvm.mk: GRADLE_RUN drops the image name that follows it.
 GRADLE_PODMAN = $(GRADLE_RUN) --network host --security-opt label=disable \
 	-e CONTAINER_HOST=unix:///run/podman/podman.sock -v "$(PODMAN_SOCKET)":/run/podman/podman.sock \
-	$(GRADLE_IMAGE) ./gradlew --no-daemon --console=plain
+	$(GRADLE_TOOL_IMAGE) ./gradlew --no-daemon --console=plain
 
 # The command variables of the Make contract. Each runs the real recipe
 # below through SDLC_LOG, which writes build/logs and build/summaries.
@@ -101,23 +100,25 @@ BUILD_CMD = @$(call SDLC_LOG,build,_build)
 TEST_CMD = @$(call SDLC_LOG,test,_test)
 # The gates. Gradle runs in Podman. Spotless runs google-java-format on the Java files and
 # leaves Groovy and Kotlin files alone. Checkstyle is the linter of Java and CodeNarc is the linter of Groovy.
-FORMAT_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) spotlessCheck
-FORMAT_FIX_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) spotlessApply
-LINT_CMD = @$(THIS_MAKE) --no-print-directory gradle-image && $(GRADLE) checkstyleMain checkstyleTest codenarcMain codenarcTest
+FORMAT_CMD = $(GRADLE) spotlessCheck
+FORMAT_FIX_CMD = $(GRADLE) spotlessApply
+LINT_CMD = $(GRADLE) checkstyleMain checkstyleTest codenarcMain codenarcTest
 # The one integration entry: test-java, then test-office. It starts its own containers through the Podman socket.
 INTEGRATION_CMD = @$(THIS_MAKE) --no-print-directory test-java test-office
-# JaCoCo writes one execution file for each project. The coverage map names the tests that cover
-# each source file. jacoco_repo_paths.py of r-project-report gives the XML report the paths of
-# this multi-module build. diff-cover reads that report and writes build/coverage/diff.md.
+# jacocoRepoReport and testRepoReport come from reports.gradle of the r-jvm skill. They cover
+# every module that applies jacoco. jacoco_cover_map.py names the tests that cover each source
+# file, and diff-cover reads the repo report and writes build/coverage/diff.md.
 COVERAGE_CMD = set -eu; \
-	$(THIS_MAKE) --no-print-directory gradle-image; \
-	$(GRADLE) jacocoDiffReport; \
-	files=$$(find . -path '*/build/jacoco/test.exec' -not -path './apm_modules/*' | sed 's|^\./||' | sort | tr '\n' ' '); \
+	$(GRADLE) test jacocoRepoReport testRepoReport; \
+	files=$$(find . \( -path ./apm_modules -o -path ./node_modules -o -path ./.claude \) -prune -o -path '*/build/jacoco/test.exec' -print | sed 's|^\./||' | sort | tr '\n' ' '); \
 	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_cover_map.py $$files; \
-	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_repo_paths.py build/reports/jacoco/diff/jacocoDiff.xml build/reports/jacoco/diff/jacocoDiffRepo.xml; \
-	REPORT=build/reports/jacoco/diff/jacocoDiffRepo.xml $(DIFF_COVER)
-# The runner builds the Gradle image first, as COVERAGE_CMD does.
-TEST_CHANGED_RUNNER = $(THIS_MAKE) --no-print-directory gradle-image; $(GRADLE) :webservice:test :clients:client-java:test :oxt:test
+	report=build/reports/jacoco/repo/jacocoRepoReport.xml; \
+	repo=build/reports/jacoco/repo/jacocoRepo.xml; \
+	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_repo_paths.py "$$report" "$$repo"; \
+	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_summary.py "$$repo"; \
+	REPORT="$$repo" $(DIFF_COVER)
+# The modules that have unit tests. --tests filters the classes that the coverage map names.
+TEST_CHANGED_RUNNER = $(GRADLE) :webservice:test :clients:client-java:test :oxt:test
 TEST_CHANGED_ARG = --tests
 # login comes from the contract: podman login ghcr.io with REGISTRY_USER and REGISTRY_TOKEN.
 PUBLISH_IMAGE = 1
@@ -173,17 +174,7 @@ TOOL_RUN_ARGS = --network none
 PHP_RUN = $(TOOL_RUN) $(PHP_IMAGE)
 endif
 
-.PHONY: ensure-podman gradle-image stack user token test-office test-minio test-java test-php pull rm clean-images
-
-gradle-image: ## Build the Gradle toolchain image from gradle/Containerfile, once
-ifeq ($(value TOOLS),host)
-	@true
-else
-	@set -eu; \
-	if ! podman image exists "$(GRADLE_IMAGE)"; then \
-	  podman build $(PODMAN_NET_ARGS) --build-arg JDK_IMAGE=$(JDK_IMAGE) -t "$(GRADLE_IMAGE)" -f gradle/Containerfile gradle; \
-	fi
-endif
+.PHONY: ensure-podman stack user token test-office test-minio test-java test-php pull rm clean-images
 
 # Podman must be on PATH. In CI, a runner without containers.conf gets one that works without systemd.
 # On a laptop this target writes no file, so it keeps the Podman settings of the user.
@@ -216,15 +207,15 @@ test-php: ## PHP client. Check the syntax of each PHP file and run JsonRequestTe
 	$(PHP_RUN) sh -c 'set -eu; for f in $$(find clients/client-php -name "*.php"); do php -l "$$f" >/dev/null; done; php clients/client-php/src/test/JsonRequestTest.php'
 
 test-office: ## Match CI: LibreOffice tests 1-3 and one request per instruction. Starts its own container, not the compose stack
-	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
+	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:libreOfficeTest
 
 test-minio: ## MinIO store test. Starts its own container, not the compose stack
-	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
+	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:minioTest
 
 stack: ## Local stack. Build the image and start odisee on 8080, MinIO on 9000, and Keycloak on 8180
-	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
+	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:startStack
 
 user: ## After stack. Run odictl user in the odisee container. NAME defaults to press. Prints the client id and secret
@@ -252,15 +243,15 @@ run: ## Run that image on port 8080. VERSION is required, for example 2.6.0-42
 	podman run -it -p 8080:8080 "$(IMAGE):$(VERSION)"
 
 stop: ## Stop the test containers and the compose stack. A missing container is success
-	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
+	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:stopOdisee
 
 rm: ## Remove those containers. A missing container is success
-	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
+	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:removeOdiseeContainers
 
 clean-images: ## Remove the Odisee images after the containers are gone
-	@$(THIS_MAKE) --no-print-directory gradle-image podman-socket
+	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:cleanOdiseeImages
 
 # make contract-check checks shared/openapi.json against the OrgMe subsystem contract
@@ -288,14 +279,12 @@ clean: ## Remove build/ and .gradle/
 
 _setup:
 	@set -eu; \
-	$(THIS_MAKE) --no-print-directory gradle-image; \
 	$(GRADLE) --version; \
 	$(GRADLE) :dependencies :webservice:dependencies :clients:client-java:dependencies :documentation:dependencies; \
 	printf '# setup\n\nDependencies resolved into the Gradle cache. JDK 21 in Podman.\n' > build/summaries/setup.md
 
 _build:
 	@set -eu; \
-	$(THIS_MAKE) --no-print-directory gradle-image; \
 	$(GRADLE) packageDistribution; \
 	mkdir -p build/dist; \
 	jars=$$(ls webservice/build/libs/webservice-*.jar 2>/dev/null | grep -v -- '-plain.jar$$' || true); \
@@ -310,7 +299,6 @@ _build:
 
 _test:
 	@set -eu; \
-	$(THIS_MAKE) --no-print-directory gradle-image; \
 	$(GRADLE) :webservice:test :clients:client-java:test :oxt:test :test jacocoTestReport; \
 	$(THIS_MAKE) --no-print-directory test-php; \
 	printf '# test\n\nJUnit XML is under build/test-results/<project>. Coverage is in build/reports/jacoco.\n' > build/summaries/test.md
@@ -318,7 +306,7 @@ _test:
 _test-java:
 	@set -eu; \
 	$(THIS_MAKE) --no-print-directory ensure-podman; \
-	$(THIS_MAKE) --no-print-directory gradle-image podman-socket; \
+	$(THIS_MAKE) --no-print-directory podman-socket; \
 	$(GRADLE_PODMAN) :clients:client-java:javaClientOfficeTest; \
 	printf '# test-java\n\nJava client office proof.\n' > build/summaries/test-java.md
 
