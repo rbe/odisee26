@@ -105,34 +105,6 @@ subprojects {
     }
 }
 
-// One XML report for the whole build. diff-cover reads it in make coverage.
-// Each project with the jacoco plugin adds its execution data, sources, and classes.
-val jacocoDiffReport = tasks.register<JacocoReport>("jacocoDiffReport") {
-    group = "Odisee"
-    description = "Write build/reports/jacoco/diff/jacocoDiff.xml from the unit tests of every project"
-    reports {
-        xml.required.set(true)
-        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/diff/jacocoDiff.xml"))
-        html.required.set(false)
-    }
-}
-
-subprojects {
-    val unitTested = this
-    plugins.withId("jacoco") {
-        jacocoDiffReport.configure {
-            dependsOn(unitTested.tasks.named("test"))
-            executionData.from(unitTested.layout.buildDirectory.file("jacoco/test.exec"))
-            sourceDirectories.from(unitTested.files("src/main/java", "src/main/groovy"))
-            classDirectories.from(
-                unitTested.fileTree(unitTested.layout.buildDirectory.dir("classes")) {
-                    include("java/main/**", "groovy/main/**")
-                },
-            )
-        }
-    }
-}
-
 tasks.register<Zip>("packageDistribution") {
     group = "Odisee"
     description = "Zip the Linux x86_64 runtime: service, Java client, client sources, extension, and docs"
