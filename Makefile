@@ -267,8 +267,11 @@ CONTRACT_CHECK = set -eu; rm -rf build/contract; mkdir -p build/contract; cd bui
 ifeq ($(value TOOLS),host)
 CONTRACT_RUN = sh -c
 else
-CONTRACT_RUN = podman run --rm $(PODMAN_NET_ARGS) $(DEPS_TOKEN_ENV) -v "$(CURDIR)":/work:Z -w /work $(NODE_IMAGE) sh -c
+CONTRACT_RUN = $(TOOL_RUN) $(NODE_IMAGE) sh -c
 endif
+# TOOL_RUN of tools.mk runs the image. This target needs the network and the token,
+# so it replaces the --network none of make test-php.
+contract-check: TOOL_RUN_ARGS = $(PODMAN_NET_ARGS) $(DEPS_TOKEN_ENV)
 
 .PHONY: contract-check
 contract-check: ## Check shared/openapi.json against the OrgMe subsystem contract. Needs DEPS_TOKEN
