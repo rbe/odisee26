@@ -15,11 +15,11 @@
 # IntelliJ can run the stack Gradle task (`startStack`) from the Odisee group.
 #
 # `make user` runs `odictl user` inside the odisee container of `make stack`.
-# NAME defaults to press.
+# USER_NAME defaults to press.
 # The container environment in compose.yaml holds ODISEE_HOME and the Keycloak variables.
 # It prints the client id and secret (client_id and client_secret).
 # Pass those to make token as CLIENT_ID and CLIENT_SECRET.
-# odictl writes var/user/NAME and etc/oidc under /home/odisee in that container.
+# odictl writes var/user/USER_NAME and etc/oidc under /home/odisee in that container.
 # The host needs no bash 4 and no flock.
 # This file does not contain a secret.
 #
@@ -51,7 +51,7 @@
 # A missing container or image is success. Other images on the machine stay.
 #
 # setup:
-# make setup resolves Gradle dependencies. Gradle runs in Podman with JDK 21 (gradle/Containerfile).
+# make setup resolves Gradle dependencies. Gradle runs in Podman with JDK 21 (tools/Containerfile).
 # The targets that start containers from Gradle run Gradle in that same image with the Podman socket of the host. The host needs no JDK.
 # On a Mac the Podman binary is /opt/homebrew/bin/podman or /usr/local/bin/podman.
 # Gradle checks PATH and then those two paths (gradle/podman-executable.gradle.kts).
@@ -63,11 +63,10 @@ PACKAGE ?= rbe/odisee26
 KEEP_VERSIONS ?= 2
 SDLC_JOBS ?= setup build test publish-container
 HELP_LEAD ?= Odisee. The Makefile is the interface. A laptop and CI run the same targets.
-CI_IMAGE ?= localhost/odisee26:ci
 OWNER ?= rbe
 # setup, build, and test run the Gradle wrapper in Podman, in the tool image
-# that jvm.mk builds from gradle/Containerfile (JDK 21, make, git, and the
-# podman client). GRADLE_TOOL_IMAGE names it. The work tree is mounted at its
+# that tool-image.mk of r-project-setup builds from tools/Containerfile (JDK 21,
+# make, git, and the podman client). GRADLE_TOOL_IMAGE names it. The work tree is mounted at its
 # own path, so a path in a test is the same path on the host.
 JDK_IMAGE ?= docker.io/library/eclipse-temurin:21-jdk
 # jvm.mk would default GRADLE_VERSION to another version. This project uses the wrapper version below.
@@ -86,11 +85,12 @@ GRADLE = $(GRADLE_RUN) $(GRADLE_TOOL_IMAGE) ./gradlew --no-daemon --console=plai
 # test-minio, stack, stop, rm, clean-images) run the same
 # image with the Podman socket of the host and the host network. The
 # podman client in the image starts the containers through that socket,
-# and Gradle connects to their published ports on 127.0.0.1. PODMAN_SOCKET
-# of jvm.mk names the socket, and make podman-socket starts it when it is off.
+# and Gradle connects to their published ports on 127.0.0.1. PODMAN_SOCKET_ARGS
+# of tools.mk mounts the socket and sets CONTAINER_HOST and DOCKER_HOST, and
+# make podman-socket starts the socket when it is off.
 # Host mode (TOOLS=host) comes from jvm.mk: GRADLE_RUN drops the image name that follows it.
 GRADLE_PODMAN = $(GRADLE_RUN) --network host --security-opt label=disable \
-	-e CONTAINER_HOST=unix:///run/podman/podman.sock -v "$(PODMAN_SOCKET)":/run/podman/podman.sock \
+	$(PODMAN_SOCKET_ARGS) \
 	$(GRADLE_TOOL_IMAGE) ./gradlew --no-daemon --console=plain
 
 # The command variables of the Make contract. Each runs the real recipe
@@ -122,6 +122,12 @@ TEST_CHANGED_RUNNER = $(GRADLE) :webservice:test :clients:client-java:test :oxt:
 TEST_CHANGED_ARG = --tests
 # login comes from the contract: podman login ghcr.io with REGISTRY_USER and REGISTRY_TOKEN.
 PUBLISH_IMAGE = 1
+# make install writes a launcher that runs the image. The service listens on
+# 8080 inside the image (EXPOSE 8080 in webservice/src/main/container/Containerfile),
+# and make run uses host port 8080 too.
+INSTALL_LAUNCHER = 1
+PORT = 8080
+HOST_PORT = 8080
 # The image is built from a context that holds the tested JAR and Odisee.oxt. container.mk
 # builds it for one platform in the build job and for PLATFORMS when it publishes.
 # The Containerfile is copied into the context, so CONTAINERFILE names that copy.
@@ -137,9 +143,9 @@ IMAGE_PREPARE = rm -rf build/image-context; \
 	test -f build/dist/Odisee.oxt; \
 	cp build/dist/Odisee.oxt build/image-context/Odisee.oxt
 IMAGE_BUILD_ARGS = --layers --build-arg projectVersion=$${version:-LocalBuild}
-# NAME is the Keycloak user of `make user`. sdlc.mk would default it to the
-# repository name, so the GitHub repository is set here.
-NAME ?= press
+# USER_NAME is the Keycloak user of `make user`. NAME stays the repository
+# name of sdlc.mk, so the local image is localhost/odisee26:local.
+USER_NAME ?= press
 GH_REPO ?= $(PACKAGE)
 # The integration tests start their own containers with Testcontainers.
 # With TOOLS=host, make gates skips integration and records the skip.
@@ -157,7 +163,7 @@ RELEASE_TITLE ?= Odisee
 # End of Release.
 
 include .claude/skills/r-github-pipeline/sdlc.mk
-# wrapper, jvm-tooling, and podman-socket, and the GRADLE_RUN line. GRADLE_IMAGE, JDK_IMAGE, and GRADLE_VERSION above win over its defaults.
+# wrapper, jvm-tooling, and the GRADLE_RUN line. podman-socket comes from tools.mk. GRADLE_IMAGE, JDK_IMAGE, and GRADLE_VERSION above win over its defaults.
 include .claude/skills/r-jvm/jvm.mk
 
 export CLIENT_ID
@@ -218,14 +224,14 @@ stack: ## Local stack. Build the image and start odisee on 8080, MinIO on 9000, 
 	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:startStack
 
-user: ## After stack. Run odictl user in the odisee container. NAME defaults to press. Prints the client id and secret
+user: ## After stack. Run odictl user in the odisee container. USER_NAME defaults to press. Prints the client id and secret
 	@set -eu; \
 	container=$$(podman ps -q --filter label=com.docker.compose.project=odisee --filter label=com.docker.compose.service=odisee | head -n 1); \
 	if [ -z "$$container" ]; then \
 		echo "The odisee container is not running. Run make stack first." >&2; \
 		exit 1; \
 	fi; \
-	podman exec "$$container" odictl user "$(NAME)"
+	podman exec "$$container" odictl user "$(USER_NAME)"
 
 token: ## After user. Request a client-credentials token. Set CLIENT_ID and CLIENT_SECRET
 	$(if $(and $(CLIENT_ID),$(CLIENT_SECRET)),,$(error CLIENT_ID and CLIENT_SECRET are required))
