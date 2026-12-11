@@ -86,8 +86,11 @@ GRADLE_RUN ?= $(TOOL_IMAGE_ENSURE) && mkdir -p "$(GRADLE_CACHE)" && podman run -
 	-v "$(GRADLE_CACHE)":/gradle:Z -v "$(CURDIR)":/work:Z -w /work $(GRADLE_RUN_ARGS)
 GRADLE_WRAPPER ?= ./gradlew --no-daemon --console=plain
 GRADLE ?= $(GRADLE_RUN) $(GRADLE_TOOL_IMAGE) $(GRADLE_WRAPPER)
+# GRADLE_PODMAN adds the host network, unless PODMAN_NET_ARGS already
+# names a network: Podman refuses a second --network.
+GRADLE_PODMAN_NETWORK = $(if $(findstring --network,$(PODMAN_NET_ARGS)),,--network host)
 GRADLE_PODMAN ?= $(THIS_MAKE) -s --no-print-directory podman-socket >/dev/null && \
-	$(GRADLE_RUN) --network host --security-opt label=disable $(PODMAN_SOCKET_ARGS) \
+	$(GRADLE_RUN) $(GRADLE_PODMAN_NETWORK) --security-opt label=disable $(PODMAN_SOCKET_ARGS) \
 	$(GRADLE_TOOL_IMAGE) $(GRADLE_WRAPPER)
 # Host mode (TOOLS=host of podman-python.mk): Gradle runs from the JDK on
 # PATH. GRADLE_RUN drops the image name that follows it, so

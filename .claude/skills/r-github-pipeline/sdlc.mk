@@ -134,6 +134,17 @@ GH_TOKEN_FROM_KEYRING = if [ -z "$${GH_TOKEN:-}" ]; then \
 	GH_TOKEN=$$($(THIS_MAKE) -s --no-print-directory gh-token) || exit 1; fi; \
 	export GH_TOKEN
 
+# GH_TOKEN_LAUNCH is the same step for the launcher of make install
+# (LAUNCH_PREPARE of container.mk): the launcher runs on the host without
+# make, so it reads the keyring itself. A project sets
+#   LAUNCH_PREPARE = $(GH_TOKEN_LAUNCH)
+#   LAUNCH_ARGS = -e GH_TOKEN
+# When the keyring has no token, GH_TOKEN stays empty.
+GH_TOKEN_LAUNCH = if [ -z "$${GH_TOKEN:-}" ]; then \
+	raw=$$(security find-generic-password -s '$(GH_KEYRING_SERVICE)' -w 2>/dev/null || secret-tool lookup service '$(GH_KEYRING_SERVICE)' 2>/dev/null || true); \
+	case "$$raw" in go-keyring-base64:*) raw=$$(printf '%s' "$${raw\#go-keyring-base64:}" | base64 -d) ;; esac; \
+	GH_TOKEN=$$raw; fi; export GH_TOKEN
+
 # Nearest ancestor tag whose name starts with v and a digit. Empty when
 # none exists. version rejects anything that is not vMAJOR.MINOR.PATCH.
 GIT_DESCRIBE = git describe --tags --abbrev=0 --match 'v[0-9]*'

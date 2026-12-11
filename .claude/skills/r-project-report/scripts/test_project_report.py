@@ -2052,7 +2052,7 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertIsNotNone(podman)
         for part in (
             "podman-socket",
-            "--network host",
+            "$(GRADLE_PODMAN_NETWORK)",
             "$(PODMAN_SOCKET_ARGS)",
             "$(GRADLE_WRAPPER)",
         ):

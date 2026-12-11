@@ -56,6 +56,9 @@
 #   LAUNCH_ARGS   extra podman run arguments written into the launcher,
 #                 such as -v "$${XDG_DATA_HOME:-$$HOME/.local/share}/NAME:/data:Z".
 #                 The launcher expands shell text in them when it runs
+#   LAUNCH_PREPARE  one line of shell that the launcher runs before
+#                 podman, such as $$(GH_TOKEN_LAUNCH) of sdlc.mk, which
+#                 exports GH_TOKEN from the keyring of the host. Default empty
 #   PORT          the port inside the container. Default 443
 #   HOST_PORT     the port of the host that run binds. Default 8443.
 #                 It must be above 1024, so no root privileges are
@@ -313,7 +316,8 @@ ifeq ($(INSTALL_LAUNCHER),1)
 PREFIX ?= $(HOME)/.local
 DESTDIR ?=
 LAUNCH_ARGS ?=
-export LAUNCH_ARGS
+LAUNCH_PREPARE ?=
+export LAUNCH_ARGS LAUNCH_PREPARE
 LAUNCHER_TEMPLATE ?= $(CONTAINER_MK_DIR)templates/launcher.sh
 LAUNCHER_FILE = $(DESTDIR)$(PREFIX)/bin/$(NAME)
 LAUNCHER_IMAGE_VAR = $(shell printf '%s' '$(NAME)' | tr 'a-z-' 'A-Z_')_IMAGE
@@ -329,7 +333,8 @@ install: ## Write the launcher PREFIX/bin/NAME that runs the image
 	  -e 's|@IMAGE@|$(IMAGE)|g' -e 's|@IMAGE_VAR@|$(LAUNCHER_IMAGE_VAR)|g' \
 	  -e 's|@PORT@|$(PORT)|g' -e 's|@HOST_PORT@|$(HOST_PORT)|g' \
 	  "$(LAUNCHER_TEMPLATE)" \
-	  | awk '{ i = index($$0, "@LAUNCH_ARGS@"); if (i) $$0 = substr($$0, 1, i - 1) ENVIRON["LAUNCH_ARGS"] substr($$0, i + 13); print }' \
+	  | awk '{ i = index($$0, "@LAUNCH_ARGS@"); if (i) $$0 = substr($$0, 1, i - 1) ENVIRON["LAUNCH_ARGS"] substr($$0, i + 13); \
+	    i = index($$0, "@LAUNCH_PREPARE@"); if (i) $$0 = substr($$0, 1, i - 1) ENVIRON["LAUNCH_PREPARE"] substr($$0, i + 16); print }' \
 	  > "$(LAUNCHER_FILE).tmp"; \
 	chmod 755 "$(LAUNCHER_FILE).tmp"; \
 	mv "$(LAUNCHER_FILE).tmp" "$(LAUNCHER_FILE)"; \
