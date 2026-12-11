@@ -6,8 +6,8 @@ dependencies:
 - repo_url: rbe/ralfskills
   name: ralfskills
   host: github.com
-  resolved_commit: d610303a3049dd160112528bd6e648dcf4eb0de4
-  resolved_ref: d610303a3049dd160112528bd6e648dcf4eb0de4
+  resolved_commit: 52e00ee6bd115f8167d9198f39a3be4ac95580ab
+  resolved_ref: v0.34.0
   version: 0.34.0
   package_type: skill_bundle
   deployed_files:
