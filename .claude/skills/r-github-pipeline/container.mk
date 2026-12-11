@@ -17,6 +17,8 @@
 #                 Only publish-container uses it: the local build never
 #                 carries this name
 #   LOCAL_IMAGE   the local tag of image. Default localhost/NAME:local.
+#                 Every image tag uses IMAGE_NAME of tools.mk, NAME in
+#                 lower case, because Podman refuses upper case there.
 #                 smoke, save, run, and the install launcher use it
 #   LOCAL_VERSION the second local tag, localhost/NAME:LOCAL_VERSION.
 #                 Default: git describe of the newest v tag without the v,
@@ -116,8 +118,8 @@ CONTAINER_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))
 
 # NAME comes from tools.mk, which project.mk includes before this file.
 OWNER ?= $(shell git remote get-url origin 2>/dev/null | sed -n 's|.*github\.com[:/]\([^/]*\)/.*|\1|p' | tr 'A-Z' 'a-z')
-IMAGE ?= ghcr.io/$(OWNER)/$(NAME)
-LOCAL_IMAGE ?= localhost/$(NAME):local
+IMAGE ?= ghcr.io/$(call LOWER,$(OWNER))/$(IMAGE_NAME)
+LOCAL_IMAGE ?= localhost/$(IMAGE_NAME):local
 # The version of the local build: the newest v tag, without the v, else the
 # short commit, with -dirty for a changed tree. 0.0.0-local without Git.
 LOCAL_VERSION ?= $(or $(shell git describe --tags --match 'v[0-9]*' --always --dirty 2>/dev/null | sed 's/^v//'),0.0.0-local)
@@ -196,7 +198,7 @@ image: ## Build the image
 		--label org.opencontainers.image.source="https://github.com/$(PACKAGE)" \
 		--label org.opencontainers.image.revision="$(or $(GITHUB_SHA),local)" \
 		--label org.opencontainers.image.version="$(or $(GITHUB_RUN_NUMBER),local)" \
-		-t "$(LOCAL_IMAGE)" -t "localhost/$(NAME):$(LOCAL_VERSION)" "$(IMAGE_CONTEXT)"
+		-t "$(LOCAL_IMAGE)" -t "localhost/$(IMAGE_NAME):$(LOCAL_VERSION)" "$(IMAGE_CONTEXT)"
 
 image-ci: ## Build the image, run the smoke check, save the image tar
 	@set -eu; \
@@ -248,7 +250,7 @@ _publish-container:
 	if [ -n "$$platforms" ]; then \
 	  case "$$platforms" in *,*) $(THIS_MAKE) --no-print-directory multiarch-host ;; esac; \
 	  $(IMAGE_PREPARE); \
-	  manifest="localhost/$(NAME):publish"; \
+	  manifest="localhost/$(IMAGE_NAME):publish"; \
 	  podman manifest rm "$$manifest" >/dev/null 2>&1 || true; \
 	  podman rmi "$$manifest" >/dev/null 2>&1 || true; \
 	  podman build $(PODMAN_NET_ARGS) --platform "$$platforms" --manifest "$$manifest" -f "$(CONTAINERFILE)" $(IMAGE_BUILD_ARGS) $(DEPS_TOKEN_BUILD_ARGS) \

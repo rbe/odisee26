@@ -33,7 +33,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | OrgMe token file | The file that `ORGME_TOKEN_FILE` names; its token logs in as the user `orgme`, beside OpenID Connect. | `webservice/src/main/groovy/org/odisee/security/OrgmeTokenFile.groovy` |
 | Podman | The only container engine of this project; every Make target runs its tools in a Podman container. | `none` |
 | pre-push hook | The Git hook that `make git-hooks` installs; it refuses a push unless `make gates` passed on the same files. | `.claude/skills/r-project-setup/contract.mk` |
-| publish | The CI jobs `publish-container` and `publish-github`, which push the image to `ghcr.io/rbe/odisee26` and attach the Linux zip to a GitHub release. | `.github/workflows/ci.yml` |
+| publish | The CI job `publish-container`, which pushes the image to `ghcr.io/rbe/odisee26`. | `.github/workflows/ci.yml` |
 | RalfSkills | The skill collection in `.claude/skills/` that the package tool APM (`apm.yml`) installs from `rbe/ralfskills`, with the shared Make files. | `apm.yml` |
 | replica | One of several Odisee services that share one `ODISEE_HOME` directory. | `none` |
 | request | The XML or JSON body that names a template, the instructions, and the output format. | `webservice/src/main/resources/xml/v2/request.xsd` |

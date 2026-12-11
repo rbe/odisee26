@@ -2,103 +2,50 @@
 
 === Quick Installation
 
-1. Software
-+
-.LibreOffice
-(Ubuntu 26.04)
+The delivery is the container image `ghcr.io/rbe/odisee26`.
+It holds LibreOffice, Java, and `odictl`, so the host needs only Podman.
 
-    apt-get install libreoffice-writer libreoffice-calc libreoffice-impress
-+
-.German Localization
-(Ubuntu 26.04)
-
-    apt-get install libreoffice-l10n-de hunspell-de-de-frami mythes-de hyphen-de
-
-2. `java` is on `PATH`. `odictl` derives its Java home from that `java` when it runs.
-
-3. Unpack the zip. With `ODISEE_HOME` unset, the home is `$HOME/.local/share/odisee`.
-
-        mkdir -p "${ODISEE_HOME:-$HOME/.local/share/odisee}"
-        unzip -q odisee-*.zip -d "${ODISEE_HOME:-$HOME/.local/share/odisee}"
-
-4. Link `odictl` onto `PATH`:
-
-        mkdir -p "$HOME/.local/bin"
-        ln -s "${ODISEE_HOME:-$HOME/.local/share/odisee}/bin/odictl" "$HOME/.local/bin/odictl"
-
-5. Check `etc/odiinst` for the LibreOffice installation
-6. Start Odisee: `odictl -q start`
+1. Install Podman.
+2. In a checkout of the repository, run `make install`.
+It writes the launcher `$HOME/.local/bin/odisee26`, or `$PREFIX/bin/odisee26` when `PREFIX` is set, that runs the image.
+3. Start Odisee: `odisee26`.
+The service listens on port 8080 with context path `/odisee`.
 
 === Installation
 
-==== Prerequisites
+==== Image
 
-bash 4
-java on `PATH`
-Linux reads /proc/net/tcp and /proc/net/tcp6
-sudo
-unzip
-awk
-sed
-rsync
+.Pull and run the image
+[source,bash]
+----
+podman pull ghcr.io/rbe/odisee26:2.6.0-<build>
+podman run -it -p 8080:8080 ghcr.io/rbe/odisee26:2.6.0-<build>
+----
+
+The version of an image has the shape `MAJOR.MINOR.PATCH-<build>`, for example `2.6.0-42`.
+The image runs on `linux/amd64` and `linux/arm64`.
 
 `odictl`, `odipost`, and `odiwatchdog` source `odilib`.
 They need bash 4 or newer and `flock`.
-The service image has both.
+The image has both.
 
 `odictl` is one command on `PATH`.
 It computes its directories when it runs.
-A user install links it into `$HOME/.local/bin`.
-The service image puts that command on `PATH` as `/home/odisee/.local/bin` in the image environment.
-`ODISEE_HOME` defaults to `$HOME/.local/share/odisee`.
-`/opt/odisee`, the container, and a systemd unit set `ODISEE_HOME` in the environment, and that value is the home.
+The image puts that command on `PATH` as `/home/odisee/.local/bin` in the image environment.
+The `odisee` container sets `ODISEE_HOME=/home/odisee`.
 Podman and systemd also pass `ODISEE_KEYCLOAK_ISSUER`, `ODISEE_KEYCLOAK_ADMIN`, and `ODISEE_KEYCLOAK_ADMIN_PASSWORD` in the environment.
 `etc/local.odienv` is not a login script.
-The distribution ships no login profile.
+The image ships no login profile.
 
-.User install
-[source,bash]
-----
-mkdir -p "$HOME/.local/share/odisee" "$HOME/.local/bin"
-unzip -q odisee-*.zip -d "$HOME/.local/share/odisee"
-ln -s "$HOME/.local/share/odisee/bin/odictl" "$HOME/.local/bin/odictl"
-odictl -q start
-----
-
-.Service install
-[source,bash]
-----
-export ODISEE_HOME=/opt/odisee
-sudo mkdir -p "$ODISEE_HOME"
-sudo unzip -q odisee-*.zip -d "$ODISEE_HOME"
-sudo ln -s "$ODISEE_HOME/bin/odictl" /usr/local/bin/odictl
-----
-
-systemd passes `ODISEE_HOME` and the Keycloak variables in the service environment.
-The `odisee` container does the same (`ODISEE_HOME=/home/odisee`).
-Its command is `/home/odisee/entrypoint.sh`.
+The `odisee` container command is `/home/odisee/entrypoint.sh`.
 That script starts LibreOffice with `odictl -q start-inst` and then runs `java -jar` in the foreground.
 
 Set `ODISEE_SHELL=1` to start that JVM in the background and exec bash, so `podman run -it` has a prompt. Exit or SIGTERM stops the JVM and the LibreOffice processes. The default leaves `java -jar` in the foreground, and an admin shell is `podman exec`.
 
-. Download distribution as ZIP archive for your platform
-[source,bash,lineno]
-----
-wget https://github.com/rbe/odisee26/releases/latest/download/odisee-2.6.0-<build>-linux-x86_64.zip
-----
-
-The version of a release has the shape `MAJOR.MINOR.PATCH-<build>`, for example `2.6.0-42`.
-
-.Supported Platforms
-[source,bash,lineno]
-----
-linux-x86_64
-----
-
 === Instance Configuration
 
-1. Check `etc/odiinst` for correct path to LibreOffice installation
-2. Start Odisee `odictl -q start`
+1. Check `etc/odiinst` in the image for the LibreOffice installation. The image sets it.
+2. Start Odisee with `odisee26` or `podman run`.
 
 [[configure-libreoffice-in-odisee]]
 === Configure LibreOffice in Odisee
