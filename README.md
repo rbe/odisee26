@@ -9,13 +9,9 @@ Run `make help` for the local stack, the tests, and a GitHub image.
 
 JDK 21, Gradle 8.14.5, and Grails 7.2.4. LibreOffice UNO is `org.libreoffice:libreoffice` 26.2.2 from Maven Central (the current 26.2 still line published there).
 
-`make build` compiles every module and writes:
+`make build` writes `build/dist/application.jar` (the Spring Boot JAR of the service) and `build/dist/Odisee.oxt` (the LibreOffice extension). The image holds these tested files. `make docs` renders the HTML documentation into `build/docs`. `make test-php` checks the PHP client. This build does not compile the Oracle and VB.NET clients.
 
-`build/distributions/odisee-2.6.0-linux-x86_64.zip`
-
-The zip contains `application.jar`, `bin/odictl`, `etc/`, the Java client, the source of the Oracle, PHP, and VB.NET clients under `client/`, the LibreOffice extension, and the HTML documentation. `make test-php` checks the PHP client. This build does not compile the Oracle and VB.NET clients.
-
-CI is one workflow, `.github/workflows/ci.yml`. Each job checks out, moves artifacts, and calls `make`. `make setup` resolves dependencies. `make build` writes the zip and stages the boot JAR. `make test` runs the unit tests that do not start a container. `make integration` runs `make test-java` and `make test-office`, the LibreOffice proofs, in the `test` job, so they gate publish. `make publish-github` releases the zip. `make publish-container` publishes the image. `make report` is last.
+CI is one workflow, `.github/workflows/ci.yml`. Each job checks out, moves artifacts, and calls `make`. `make setup` resolves dependencies. `make build` stages the boot JAR and the extension. `make test` runs the unit tests that do not start a container. `make integration` runs `make test-java` and `make test-office`, the LibreOffice proofs, in the `test` job, so they gate publish. `make docs` renders the HTML book. `make publish-container` publishes the image. `make report` is last.
 
 Podman tasks are not part of `build`. They need a local Podman service. `:webservice:startStack` builds the service image (Ubuntu 26.04, OpenJDK 21, headless LibreOffice Writer, Calc, and Impress) and starts `odisee`, `minio`, and `keycloak` with `podman compose` from `webservice/src/main/container/compose.yaml`. Odisee listens on port 8080, MinIO on 9000, and Keycloak on 8180. `:webservice:libreOfficeTest` builds the test image at `webservice/src/test/container/libreoffice`. `:webservice:minioTest` starts a throwaway MinIO and stores one object. `:webservice:test` does not start a container.
 
@@ -48,24 +44,20 @@ systemProp.https.proxyPort=8888
 systemProp.https.nonProxyHosts=localhost|127.0.0.1|example.com
 ```
 
-## Run the distribution
+## Run the image
 
-LibreOffice must already be installed. `etc/odiinst` points at `/usr/lib/libreoffice` by default. `java` is on `PATH`. `odictl` derives its Java home from that `java` when it runs.
-
-`ODISEE_HOME` defaults to `$HOME/.local/share/odisee`. Set `ODISEE_HOME` when the install lives somewhere else (`/opt/odisee`, the container, a systemd unit). A user install links `odictl` into `$HOME/.local/bin`. The service image puts that command on `PATH` as `/home/odisee/.local/bin` in the image environment.
+The delivery is the container image `ghcr.io/rbe/odisee26`. It holds LibreOffice, so the host needs only Podman. `make install` writes the launcher `~/.local/bin/odisee26`, or `$PREFIX/bin/odisee26`, that runs the image.
 
 ```bash
-mkdir -p "${ODISEE_HOME:-$HOME/.local/share/odisee}" "$HOME/.local/bin"
-unzip odisee-2.6.0-linux-x86_64.zip -d "${ODISEE_HOME:-$HOME/.local/share/odisee}"
-ln -s "${ODISEE_HOME:-$HOME/.local/share/odisee}/bin/odictl" "$HOME/.local/bin/odictl"
-odictl -q start
+make install
+odisee26
 ```
 
-`odictl -q start` starts the configured LibreOffice instances and `application.jar`. The service listens on port 8080 with context path `/odisee`.
+The service listens on port 8080 with context path `/odisee`. `ODISEE_HOME` is `/home/odisee` in the image, and `odictl` is on `PATH` there.
 
 ## Documentation
 
-See [documentation/src/docs/asciidoc/Odisee.adoc](documentation/src/docs/asciidoc/Odisee.adoc). The HTML book is generated into the distribution under `docs/`.
+See [documentation/src/docs/asciidoc/Odisee.adoc](documentation/src/docs/asciidoc/Odisee.adoc). `make docs` renders the HTML book into `build/docs`, and CI uploads it as the artifact `docs`.
 
 `POST /document/generate` accepts XML (`text/xml`, the default) and JSON (`application/json`).
 The JSON shape is `webservice/src/main/resources/json/request.schema.json`.

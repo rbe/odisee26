@@ -66,6 +66,9 @@ on:
           - setup
           - build
           - test
+          # Docs: keep when the repository renders docs with make docs.
+          - docs
+          # End of Docs.
           - publish-container
           - report
           - skills-update
@@ -273,6 +276,31 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # Docs: keep when the repository renders docs with make docs.
+  docs:
+    needs: setup
+    if: (github.event_name == 'push' && needs.setup.outputs.board-only != 'true') || contains(fromJSON('["docs","report"]'), inputs.job)
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: make docs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: build/docs
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-docs
+          path: |
+            build/logs
+            build/summaries
+          if-no-files-found: ignore
+          retention-days: 1
+  # End of Docs.
+
   publish-container:
     needs: [build, test]
     if: >-
@@ -314,7 +342,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-
   # The nightly update of the skills. It needs no other job, and report
   # does not wait for it. make skills-update-ci reads the pull requests
   # and pushes a branch, so it needs the permissions below.
@@ -343,6 +370,9 @@ jobs:
       - setup
       - build
       - test
+      # Docs: keep with the Docs block of the docs job.
+      - docs
+      # End of Docs.
       - publish-container
     if: ${{ !cancelled() && github.event_name != 'schedule' && inputs.job != 'skills-update' }}
     runs-on: ubuntu-26.04
@@ -359,6 +389,9 @@ jobs:
           JOB_RESULT_SETUP: ${{ needs.setup.result }}
           JOB_RESULT_BUILD: ${{ needs.build.result }}
           JOB_RESULT_TEST: ${{ needs.test.result }}
+          # Docs: keep with the Docs block of the docs job.
+          JOB_RESULT_DOCS: ${{ needs.docs.result }}
+          # End of Docs.
           JOB_RESULT_PUBLISH_CONTAINER: ${{ needs.publish-container.result }}
       - uses: actions/upload-artifact@v7
         if: always()

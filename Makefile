@@ -26,7 +26,7 @@
 # `make token` reads CLIENT_ID and CLIENT_SECRET from the environment.
 # A missing value fails with one line.
 #
-# GitHub image and zip:
+# GitHub image:
 # The workflow is CI, `.github/workflows/ci.yml`. Each job runs the make target with its name.
 # The publish and version rules are in docs/pipeline-rules.md.
 # make pull VERSION=2.6.0-42
@@ -52,7 +52,7 @@
 #
 # setup:
 # make setup resolves Gradle dependencies. Gradle runs in Podman with JDK 21 (tools/Containerfile).
-# The targets that start containers from Gradle run Gradle in that same image with the Podman socket of the host. The host needs no JDK.
+# The host needs no JDK.
 # On a Mac the Podman binary is /opt/homebrew/bin/podman or /usr/local/bin/podman.
 # Gradle checks PATH and then those two paths (gradle/podman-executable.gradle.kts).
 
@@ -61,7 +61,6 @@
 IMAGE ?= ghcr.io/rbe/odisee26
 PACKAGE ?= rbe/odisee26
 KEEP_VERSIONS ?= 2
-SDLC_JOBS ?= setup build test publish-container
 HELP_LEAD ?= Odisee. The Makefile is the interface. A laptop and CI run the same targets.
 OWNER ?= rbe
 # setup, build, and test run the Gradle wrapper in Podman, in the tool image
@@ -80,18 +79,6 @@ GRADLE_IMAGE ?= docker.io/library/gradle:$(GRADLE_VERSION)-jdk21
 # adds more arguments, such as -e for a proxy, in the environment or with
 # `make GRADLE_RUN_ARGS=...`. `override` keeps the mount when a caller sets the variable.
 override GRADLE_RUN_ARGS += --init -e GITHUB_RUN_NUMBER -v "$(CURDIR)":"$(CURDIR)":Z -w "$(CURDIR)"
-GRADLE = $(GRADLE_RUN) $(GRADLE_TOOL_IMAGE) ./gradlew --no-daemon --console=plain
-# The targets that start containers from Gradle (test-java, test-office,
-# test-minio, stack, stop, rm, clean-images) run the same
-# image with the Podman socket of the host and the host network. The
-# podman client in the image starts the containers through that socket,
-# and Gradle connects to their published ports on 127.0.0.1. PODMAN_SOCKET_ARGS
-# of tools.mk mounts the socket and sets CONTAINER_HOST and DOCKER_HOST, and
-# make podman-socket starts the socket when it is off.
-# Host mode (TOOLS=host) comes from jvm.mk: GRADLE_RUN drops the image name that follows it.
-GRADLE_PODMAN = $(GRADLE_RUN) --network host --security-opt label=disable \
-	$(PODMAN_SOCKET_ARGS) \
-	$(GRADLE_TOOL_IMAGE) ./gradlew --no-daemon --console=plain
 
 # The command variables of the Make contract. Each runs the real recipe
 # below through SDLC_LOG, which writes build/logs and build/summaries.
@@ -152,15 +139,14 @@ GH_REPO ?= $(PACKAGE)
 # CI runs it.
 CONTAINER_GATES = integration
 
-# Release: keep when the project publishes a GitHub release with one
-# file as asset. RELEASE_FILE is the built file, and RELEASE_ASSET is
-# its name in the release. $$version is MAJOR.MINOR.PATCH-run. The
-# tested JAR of the JAR block is the default.
-SDLC_JOBS += publish-github
-RELEASE_FILE ?= build/dist/odisee-linux-x86_64.zip
-RELEASE_ASSET ?= build/dist/odisee-$$version-linux-x86_64.zip
-RELEASE_TITLE ?= Odisee
-# End of Release.
+# make docs renders the HTML book with Asciidoctor into build/docs. CI uploads it.
+RENDER_DOCS = 1
+DOCS_CMD = set -eu; \
+	$(GRADLE) :documentation:asciidoctor; \
+	rm -rf build/docs; \
+	mkdir -p build/docs build/summaries; \
+	cp -a documentation/build/docs/. build/docs/; \
+	printf '\# docs\n\n%s HTML files.\n' "$$(find build/docs -type f -name '*.html' | wc -l | tr -d ' ')" > build/summaries/docs.md
 
 include .claude/skills/r-github-pipeline/sdlc.mk
 # wrapper, jvm-tooling, and the GRADLE_RUN line. podman-socket comes from tools.mk. GRADLE_IMAGE, JDK_IMAGE, and GRADLE_VERSION above win over its defaults.
@@ -213,15 +199,12 @@ test-php: ## PHP client. Check the syntax of each PHP file and run JsonRequestTe
 	$(PHP_RUN) sh -c 'set -eu; for f in $$(find clients/client-php -name "*.php"); do php -l "$$f" >/dev/null; done; php clients/client-php/src/test/JsonRequestTest.php'
 
 test-office: ## Match CI: LibreOffice tests 1-3 and one request per instruction. Starts its own container, not the compose stack
-	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:libreOfficeTest
 
 test-minio: ## MinIO store test. Starts its own container, not the compose stack
-	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:minioTest
 
 stack: ## Local stack. Build the image and start odisee on 8080, MinIO on 9000, and Keycloak on 8180
-	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:startStack
 
 user: ## After stack. Run odictl user in the odisee container. USER_NAME defaults to press. Prints the client id and secret
@@ -249,15 +232,12 @@ run: ## Run that image on port 8080. VERSION is required, for example 2.6.0-42
 	podman run -it -p 8080:8080 "$(IMAGE):$(VERSION)"
 
 stop: ## Stop the test containers and the compose stack. A missing container is success
-	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:stopOdisee
 
 rm: ## Remove those containers. A missing container is success
-	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:removeOdiseeContainers
 
 clean-images: ## Remove the Odisee images after the containers are gone
-	@$(THIS_MAKE) --no-print-directory podman-socket
 	$(GRADLE_PODMAN) :webservice:cleanOdiseeImages
 
 # make contract-check checks shared/openapi.json against the OrgMe subsystem contract
@@ -294,17 +274,14 @@ _setup:
 
 _build:
 	@set -eu; \
-	$(GRADLE) packageDistribution; \
+	$(GRADLE) :webservice:bootJar :oxt:buildExtension; \
 	mkdir -p build/dist; \
 	jars=$$(ls webservice/build/libs/webservice-*.jar 2>/dev/null | grep -v -- '-plain.jar$$' || true); \
 	test "$$(printf '%s\n' "$$jars" | grep -c .)" -eq 1; \
 	cp "$$jars" build/dist/application.jar; \
-	zips=$$(ls build/distributions/odisee-*-linux-x86_64.zip 2>/dev/null || true); \
-	test "$$(printf '%s\n' "$$zips" | grep -c .)" -eq 1; \
-	cp "$$zips" build/dist/odisee-linux-x86_64.zip; \
 	test -f oxt/Odisee/dist/Odisee.oxt; \
 	cp oxt/Odisee/dist/Odisee.oxt build/dist/Odisee.oxt; \
-	printf '# build\n\nZip build/dist/odisee-linux-x86_64.zip\nJAR build/dist/application.jar\nExtension build/dist/Odisee.oxt\n' > build/summaries/build.md
+	printf '# build\n\nJAR build/dist/application.jar\nExtension build/dist/Odisee.oxt\n' > build/summaries/build.md
 
 _test:
 	@set -eu; \
@@ -315,29 +292,5 @@ _test:
 _test-java:
 	@set -eu; \
 	$(THIS_MAKE) --no-print-directory ensure-podman; \
-	$(THIS_MAKE) --no-print-directory podman-socket; \
 	$(GRADLE_PODMAN) :clients:client-java:javaClientOfficeTest; \
 	printf '# test-java\n\nJava client office proof.\n' > build/summaries/test-java.md
-
-# Release: keep with the Release block of Part 1.
-.PHONY: publish-github
-
-publish-github: ## Match CI: release MAJOR.MINOR.PATCH-run with the tested file
-	@$(call SDLC_LOG,publish-github,_publish-github)
-
-_publish-github:
-	@set -eu; \
-	test -f $(RELEASE_FILE); \
-	version=$$($(THIS_MAKE) -s --no-print-directory version); \
-	asset=$(RELEASE_ASSET); \
-	cp $(RELEASE_FILE) "$$asset"; \
-	$(THIS_MAKE) --no-print-directory gh-image; \
-	if $(GH) release view "$$version" -R "$(PACKAGE)" >/dev/null 2>&1; then \
-	  $(GH) release upload "$$version" "$$asset" -R "$(PACKAGE)" --clobber; \
-	else \
-	  $(GH) release create "$$version" "$$asset" -R "$(PACKAGE)" --title "$$version" \
-	    --notes "$(RELEASE_TITLE) $$version." --target "$$(git rev-parse HEAD)"; \
-	fi; \
-	mkdir -p build/summaries; \
-	printf '\# publish-github\n\nStatus: released\nRelease: %s\n' "$$version" > build/summaries/publish-github.md
-# End of Release.
