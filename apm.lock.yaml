@@ -68,9 +68,6 @@ dependencies:
   - .claude/skills/r-jvm/templates/build.gradle
   - .claude/skills/r-jvm/templates/checkstyle.xml
   - .claude/skills/r-jvm/templates/settings.gradle
-  - .claude/skills/r-migrate-docs
-  - .claude/skills/r-migrate-docs/SKILL.md
-  - .claude/skills/r-migrate-docs/migrate.mk
   - .claude/skills/r-observability
   - .claude/skills/r-observability/SKILL.md
   - .claude/skills/r-onboard
@@ -226,8 +223,6 @@ dependencies:
     .claude/skills/r-jvm/templates/build.gradle: sha256:f90450c93a40cd8247ba619f36427515d5bf6d7ec776447c45841c9ec8339263
     .claude/skills/r-jvm/templates/checkstyle.xml: sha256:9b2a4b32d03d2ef0071d9fd88b1d38dac197e97df97f4ea88045cc054e90e2ba
     .claude/skills/r-jvm/templates/settings.gradle: sha256:fe0c4de1a8cbd468691be72bb45c23df8cc88666624b2c578572cd11efcaf1a2
-    .claude/skills/r-migrate-docs/SKILL.md: sha256:042143739cf42ec078dc77e2b9b2cc128f51b97a74efebd537086324d1264fc0
-    .claude/skills/r-migrate-docs/migrate.mk: sha256:c22bcc5eb34d82ae825f54329fae10c96047bf89511131db6a341e48e4fef78a
     .claude/skills/r-observability/SKILL.md: sha256:28991e4588203af9d41eadd4e42c142ab36343ce444b155c552b3eb1b632ff65
     .claude/skills/r-onboard/SKILL.md: sha256:802a323e3c3753f9afacd9b9605094084f7d2b38e7cd028095b24235411af7f5
     .claude/skills/r-onboard/references/skill-version.md: sha256:670f17e8444f527735f9dec546d042a9405887ff176fc845256934134ab7ef6c
@@ -326,7 +321,6 @@ dependencies:
   - r-develop
   - r-github-pipeline
   - r-jvm
-  - r-migrate-docs
   - r-observability
   - r-onboard
   - r-performance
@@ -856,33 +850,6 @@ deployments:
   - rbe/ralfskills
   active_owner: rbe/ralfskills
   content_hash: sha256:fe0c4de1a8cbd468691be72bb45c23df8cc88666624b2c578572cd11efcaf1a2
-- kind: project-relative
-  target: claude
-  value: .claude/skills/r-migrate-docs
-  runtime: null
-  scope: project
-  owners:
-  - rbe/ralfskills
-  active_owner: rbe/ralfskills
-  content_hash: null
-- kind: project-relative
-  target: claude
-  value: .claude/skills/r-migrate-docs/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - rbe/ralfskills
-  active_owner: rbe/ralfskills
-  content_hash: sha256:042143739cf42ec078dc77e2b9b2cc128f51b97a74efebd537086324d1264fc0
-- kind: project-relative
-  target: claude
-  value: .claude/skills/r-migrate-docs/migrate.mk
-  runtime: null
-  scope: project
-  owners:
-  - rbe/ralfskills
-  active_owner: rbe/ralfskills
-  content_hash: sha256:c22bcc5eb34d82ae825f54329fae10c96047bf89511131db6a341e48e4fef78a
 - kind: project-relative
   target: claude
   value: .claude/skills/r-observability
