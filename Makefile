@@ -110,11 +110,12 @@ TEST_CHANGED_ARG = --tests
 # login comes from the contract: podman login ghcr.io with REGISTRY_USER and REGISTRY_TOKEN.
 PUBLISH_IMAGE = 1
 # make install writes a launcher that runs the image. The service listens on
-# 8080 inside the image (EXPOSE 8080 in webservice/src/main/container/Containerfile),
-# and make run uses host port 8080 too.
+# 8080 inside the image (EXPOSE 8080 in webservice/src/main/container/Containerfile).
+# make run and the launcher bind host port 8448 on 127.0.0.1, from
+# references/ports.md of r-github-pipeline. make stack keeps 8080.
 INSTALL_LAUNCHER = 1
 PORT = 8080
-HOST_PORT = 8080
+HOST_PORT = 8448
 # The image is built from a context that holds the tested JAR and Odisee.oxt. container.mk
 # builds it for one platform in the build job and for PLATFORMS when it publishes.
 # The Containerfile is copied into the context, so CONTAINERFILE names that copy.
@@ -227,9 +228,9 @@ pull: ## Published GitHub image. VERSION is required, for example 2.6.0-42
 	$(if $(VERSION),,$(error VERSION is required, for example 2.6.0-42))
 	podman pull "$(IMAGE):$(VERSION)"
 
-run: ## Run that image on port 8080. VERSION is required, for example 2.6.0-42
+run: ## Run that image on http://127.0.0.1:HOST_PORT. VERSION is required, for example 2.6.0-42
 	$(if $(VERSION),,$(error VERSION is required, for example 2.6.0-42))
-	podman run -it -p 8080:8080 "$(IMAGE):$(VERSION)"
+	podman run -it -p 127.0.0.1:$(HOST_PORT):$(PORT) "$(IMAGE):$(VERSION)"
 
 stop: ## Stop the test containers and the compose stack. A missing container is success
 	$(GRADLE_PODMAN) :webservice:stopOdisee
