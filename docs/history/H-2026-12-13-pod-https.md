@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-pod-https
 title: HTTPS under OrgMe, contract version 3
-status: started
+status: closed
 adrs: [ADR-0004]
 skills: [r-develop, r-jvm, r-shell, r-record]
 roadmap: []
@@ -24,4 +24,4 @@ The JAR, run on the host with the functions of `entrypoint.sh`, served HTTPS alo
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-liuxgr` into `master` ships this slice.
