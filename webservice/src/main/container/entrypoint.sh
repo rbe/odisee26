@@ -7,6 +7,40 @@
 # odictl is on PATH. This process does not source a profile.
 : "${ODISEE_HOME:=/home/odisee}"
 export ODISEE_HOME
+
+# The image serves HTTPS only, on PORT (default 8443). Without a keystore in
+# SERVER_SSL_KEY_STORE, it uses a self-signed certificate in var/tls. The
+# certificate is created when it is missing and replaced after 800 days.
+# Under OrgMe (ORGME_SUBSYSTEM_DIR), the application listens with plain HTTP
+# on 127.0.0.1:8080 (rule 12 of rbe/orgme-contract), so no certificate is made.
+odisee_https() {
+    if [ -n "${ORGME_SUBSYSTEM_DIR:-}" ]; then
+        return 0
+    fi
+    export SERVER_PORT="${PORT:-8443}"
+    export SERVER_SSL_ENABLED=true
+    if [ -n "${SERVER_SSL_KEY_STORE:-}" ]; then
+        return 0
+    fi
+    local tls="${ODISEE_HOME}/var/tls"
+    local store="${tls}/odisee.p12"
+    local password="${tls}/password"
+    mkdir -p -m 700 "${tls}"
+    if [ ! -s "${store}" ] || [ ! -s "${password}" ] || [ -n "$(find "${store}" -mtime +800 2>/dev/null)" ]; then
+        rm -f "${store}"
+        (umask 077 && head -c 24 /dev/urandom | base64 | tr -d '/+=\n' > "${password}")
+        keytool -genkeypair -alias odisee -keyalg EC -groupname secp256r1 -validity 825 \
+            -dname "CN=localhost" -ext "SAN=dns:localhost,ip:127.0.0.1" \
+            -storetype PKCS12 -keystore "${store}" -storepass "$(cat "${password}")" -noprompt >/dev/null
+        echo "Self-signed certificate ${store}"
+    fi
+    export SERVER_SSL_KEY_STORE="file:${store}"
+    export SERVER_SSL_KEY_STORE_TYPE=PKCS12
+    export SERVER_SSL_KEY_ALIAS=odisee
+    SERVER_SSL_KEY_STORE_PASSWORD="$(cat "${password}")"
+    export SERVER_SSL_KEY_STORE_PASSWORD
+}
+odisee_https
 # LibreOffice only. The JVM stays in the foreground below so the container
 # lifecycle follows the service. `odictl -q start` is the bare-metal command
 # and would launch application.jar a second time.
