@@ -80,6 +80,10 @@ GRADLE_IMAGE ?= docker.io/library/gradle:$(GRADLE_VERSION)-jdk21
 # `make GRADLE_RUN_ARGS=...`. `override` keeps the mount when a caller sets the variable.
 override GRADLE_RUN_ARGS += --init -e GITHUB_RUN_NUMBER -v "$(CURDIR)":"$(CURDIR)":Z -w "$(CURDIR)"
 
+# The targets that run Gradle with Podman write their output to
+# build/logs/<target>.log through LOG_RUN of contract.mk. They print one
+# line, or the end of the log on failure. In CI they print all output.
+
 # The command variables of the Make contract. Each runs the real recipe
 # below through SDLC_LOG, which writes build/logs and build/summaries.
 SETUP_CMD = @$(call SDLC_LOG,setup,_setup)
@@ -206,12 +210,21 @@ test-php: ## PHP client. Check the syntax of each PHP file and run JsonRequestTe
 	$(PHP_RUN) sh -c 'set -eu; for f in $$(find clients/client-php -name "*.php"); do php -l "$$f" >/dev/null; done; php clients/client-php/src/test/JsonRequestTest.php'
 
 test-office: ## Match CI: LibreOffice tests 1-3 and one request per instruction. Starts its own container, not the compose stack
+	+@$(call LOG_RUN,test-office,_test-office)
+
+_test-office:
 	$(GRADLE_PODMAN) :webservice:libreOfficeTest
 
 test-minio: ## MinIO store test. Starts its own container, not the compose stack
+	+@$(call LOG_RUN,test-minio,_test-minio)
+
+_test-minio:
 	$(GRADLE_PODMAN) :webservice:minioTest
 
 stack: ## Local stack. Build the image and start odisee on https 8448, MinIO on 9000, and Keycloak on 8180
+	+@$(call LOG_RUN,stack,_stack)
+
+_stack:
 	$(GRADLE_PODMAN) :webservice:startStack
 
 user: ## After stack. Run odictl user in the odisee container. USER_NAME defaults to press. Prints the client id and secret
@@ -232,15 +245,24 @@ token: ## After user. Request a client-credentials token. Set CLIENT_ID and CLIE
 
 pull: ## Published GitHub image. VERSION is required, for example 2.6.0-42
 	$(if $(VERSION),,$(error VERSION is required, for example 2.6.0-42))
-	podman pull "$(IMAGE):$(VERSION)"
+	podman pull -q "$(IMAGE):$(VERSION)"
 
 stop-stack: ## Stop the test containers and the compose stack. A missing container is success
+	+@$(call LOG_RUN,stop-stack,_stop-stack)
+
+_stop-stack:
 	$(GRADLE_PODMAN) :webservice:stopOdisee
 
 rm: ## Remove those containers. A missing container is success
+	+@$(call LOG_RUN,rm,_rm)
+
+_rm:
 	$(GRADLE_PODMAN) :webservice:removeOdiseeContainers
 
 clean-images: ## Remove the Odisee images after the containers are gone
+	+@$(call LOG_RUN,clean-images,_clean-images)
+
+_clean-images:
 	$(GRADLE_PODMAN) :webservice:cleanOdiseeImages
 
 # make contract-check checks shared/openapi.json against the OrgMe subsystem contract
