@@ -19,7 +19,7 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["http://localhost:8080/*"],
+      "redirectUris": ["https://localhost:8448/*"],
       "webOrigins": ["+"],
       "protocolMappers": [
         {

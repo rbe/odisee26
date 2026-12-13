@@ -7,6 +7,43 @@
 # odictl is on PATH. This process does not source a profile.
 : "${ODISEE_HOME:=/home/odisee}"
 export ODISEE_HOME
+
+# The image serves HTTPS only. The certificate is the PEM file tls/cert.pem and
+# its key is tls/key.pem. On its own, Odisee listens on PORT (default 8443) and
+# keeps tls/ in var. Under OrgMe (ORGME_SUBSYSTEM_DIR), tls/ is in that folder,
+# and the application listens on 127.0.0.1:8080 (rule 12 of rbe/orgme-contract).
+# A missing or expired certificate is replaced by a new self-signed one.
+# SERVER_SSL_CERTIFICATE or SERVER_SSL_KEY_STORE of the caller wins on its own.
+odisee_tls_files() {
+    local tls="$1"
+    mkdir -p -m 700 "${tls}"
+    if [ -s "${tls}/cert.pem" ] && [ -s "${tls}/key.pem" ] \
+        && openssl x509 -checkend 0 -noout -in "${tls}/cert.pem" >/dev/null 2>&1; then
+        return 0
+    fi
+    (umask 077 && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 825 \
+        -subj "/CN=localhost" -addext "subjectAltName=IP:127.0.0.1,DNS:localhost" \
+        -keyout "${tls}/key.pem" -out "${tls}/cert.pem" 2>/dev/null) || return 1
+    chmod 644 "${tls}/cert.pem"
+    echo "Self-signed certificate ${tls}/cert.pem"
+}
+
+odisee_https() {
+    local tls="${ODISEE_HOME}/var/tls"
+    if [ -n "${ORGME_SUBSYSTEM_DIR:-}" ]; then
+        tls="${ORGME_SUBSYSTEM_DIR}/tls"
+    elif [ -n "${SERVER_SSL_CERTIFICATE:-}${SERVER_SSL_KEY_STORE:-}" ]; then
+        export SERVER_PORT="${PORT:-8443}" SERVER_SSL_ENABLED=true
+        return 0
+    else
+        export SERVER_PORT="${PORT:-8443}"
+    fi
+    odisee_tls_files "${tls}" || { echo "Odisee cannot write the certificate in ${tls}" >&2; exit 1; }
+    export SERVER_SSL_ENABLED=true
+    export SERVER_SSL_CERTIFICATE="file:${tls}/cert.pem"
+    export SERVER_SSL_CERTIFICATE_PRIVATE_KEY="file:${tls}/key.pem"
+}
+odisee_https
 # LibreOffice only. The JVM stays in the foreground below so the container
 # lifecycle follows the service. `odictl -q start` is the bare-metal command
 # and would launch application.jar a second time.

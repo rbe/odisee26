@@ -8,10 +8,10 @@
 #   make stack
 #   make user
 #   make token
-#   POST Authorization: Bearer to http://127.0.0.1:8080/odisee/document/generate
+#   POST Authorization: Bearer to https://127.0.0.1:8448/odisee/document/generate (self-signed certificate)
 #
 # `make stack` runs `./gradlew :webservice:startStack`.
-# It builds the local image and starts odisee on 8080, MinIO on 9000, and Keycloak on 8180.
+# It builds the local image and starts odisee on https://127.0.0.1:8448, MinIO on 9000, and Keycloak on 8180.
 # IntelliJ can run the stack Gradle task (`startStack`) from the Odisee group.
 #
 # `make user` runs `odictl user` inside the odisee container of `make stack`.
@@ -30,7 +30,7 @@
 # The workflow is CI, `.github/workflows/ci.yml`. Each job runs the make target with its name.
 # The publish and version rules are in docs/pipeline-rules.md.
 # make pull VERSION=2.6.0-42 pulls a published image. VERSION is required. IMAGE is ghcr.io/rbe/odisee26.
-# make run builds the local image and starts it in the pod odisee26-pod on http://127.0.0.1:8448.
+# make run builds the local image and starts it in the pod odisee26-pod on https://127.0.0.1:8448.
 # make stop removes that pod.
 # The image copies named files. It excludes .claude/, CLAUDE.md, and docs/.
 #
@@ -110,14 +110,15 @@ TEST_CHANGED_ARG = --tests
 # login comes from the contract: podman login ghcr.io with REGISTRY_USER and REGISTRY_TOKEN.
 PUBLISH_IMAGE = 1
 # make install writes a launcher that runs the image. The service listens on
-# 8080 inside the image (EXPOSE 8080 in webservice/src/main/container/Containerfile).
+# 8443 inside the image (EXPOSE 8443 in webservice/src/main/container/Containerfile), HTTPS only,
+# with a self-signed certificate that entrypoint.sh writes to var/tls.
 # make run and the launcher bind host port 8448 on 127.0.0.1, from
-# references/ports.md of r-github-pipeline. make stack keeps 8080.
+# references/ports.md of r-github-pipeline. make stack binds the same port, so run one of them at a time.
 INSTALL_LAUNCHER = 1
 # make run and make stop come from container.mk. run builds the image and
 # starts it in the pod POD (odisee26-pod). MinIO and Keycloak stay in make stack.
 RUN_IMAGE = 1
-PORT = 8080
+PORT = 8443
 HOST_PORT = 8448
 # The image is built from a context that holds the tested JAR, Odisee.oxt, and the license texts. container.mk
 # builds it for one platform in the build job and for PLATFORMS when it publishes.
@@ -210,7 +211,7 @@ test-office: ## Match CI: LibreOffice tests 1-3 and one request per instruction.
 test-minio: ## MinIO store test. Starts its own container, not the compose stack
 	$(GRADLE_PODMAN) :webservice:minioTest
 
-stack: ## Local stack. Build the image and start odisee on 8080, MinIO on 9000, and Keycloak on 8180
+stack: ## Local stack. Build the image and start odisee on https 8448, MinIO on 9000, and Keycloak on 8180
 	$(GRADLE_PODMAN) :webservice:startStack
 
 user: ## After stack. Run odictl user in the odisee container. USER_NAME defaults to press. Prints the client id and secret
