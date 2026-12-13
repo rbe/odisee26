@@ -12,8 +12,8 @@ ENV TZ=Europe/Berlin \
 # removed in this same layer so the runtime stage does not contain them.
 # entrypoint.sh uses a 1g heap, so the non-compressed CDS archive stays unused.
 # This layer stays cached. Files that change are copied below it.
-RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+RUN apt-get update -qq > /dev/null \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
         openjdk-21-jre-headless \
         curl \
         libreoffice-writer \
@@ -21,7 +21,7 @@ RUN apt-get update \
         libreoffice-impress \
         fonts-liberation \
         ca-certificates \
-        openssl \
+        openssl > /dev/null \
     && rm -f /usr/lib/jvm/java-21-openjdk-*/lib/server/classes_nocoops.jsa \
     && rm -rf /usr/lib/jvm/java-21-openjdk-*/man \
         /var/lib/apt/lists/* \
