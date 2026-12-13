@@ -23,7 +23,7 @@ End Function
 &apos;
 Function addVarAutoText(oDoc As Object, oCur As com.sun.star.text.XTextCursor, values() As Array, autoTextGroup$, autoText$) As Boolean
 	&apos; Text cursor
-	Dim oCur As Object : oCur = getTextCursorAtEndOfDocument(oDoc)
+	oCur = getTextCursorAtEndOfDocument(oDoc)
 	&apos; Add variables as hidden text
 	If Not IsEmpty(values) Then
 		&apos;oCur = insertParagraphBreak(oDoc, oCur)

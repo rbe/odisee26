@@ -287,22 +287,38 @@ Function openWriter(Optional path$, Optional mediaDesc As Array, Optional execut
 	If IsMissing(executeMacro) Then
 		executeMacro = True
 	End If
-	&apos; Media descriptor
-	If IsMissing(mediaDesc) Then
-	 	Dim mediaDesc(0) As New com.sun.star.beans.PropertyValue
-	Else
-		ReDim Preserve mediaDesc(UBound(mediaDesc()) + 1)
-	End If
 	&apos; Set macro execution mode
-	Dim u% : u = UBound(mediaDesc())
-	mediaDesc(u).Name = &quot;MacroExecutionMode&quot;
+	Dim mode%
 	If executeMacro Then
-		mediaDesc(u).Value = com.sun.star.document.MacroExecMode.ALWAYS_EXECUTE_NO_WARN
+		mode = com.sun.star.document.MacroExecMode.ALWAYS_EXECUTE_NO_WARN
 	Else
-		mediaDesc(u).Value = com.sun.star.document.MacroExecMode.NEVER_EXECUTE
+		mode = com.sun.star.document.MacroExecMode.NEVER_EXECUTE
 	End If
+	Dim desc() : desc = appendPropertyValue(mediaDescriptor(mediaDesc), &quot;MacroExecutionMode&quot;, mode)
 	&apos; Open Writer document
-	openWriter() = StarDesktop.loadComponentFromURL(convertToUrl(path), &quot;_blank&quot;, 0, mediaDesc())
+	openWriter() = StarDesktop.loadComponentFromURL(convertToUrl(path), &quot;_blank&quot;, 0, desc())
+End Function
+
+&apos;
+&apos; The given media descriptor, or an empty one when it is missing.
+&apos; A parameter cannot be declared again with Dim: LibreOffice then does not compile the library.
+&apos;
+Function mediaDescriptor(Optional mediaDesc As Array) As Variant
+	If IsMissing(mediaDesc) Then
+		mediaDescriptor() = Array()
+	Else
+		mediaDescriptor() = mediaDesc
+	End If
+End Function
+
+&apos;
+&apos; A copy of the property values with one more property value at its end.
+&apos;
+Function appendPropertyValue(props(), n$, v) As Variant
+	Dim result() : result = props
+	ReDim Preserve result(UBound(result()) + 1)
+	result(UBound(result())) = makePropertyValue(n, v)
+	appendPropertyValue() = result
 End Function
 
 &apos;
@@ -317,17 +333,9 @@ End Function
 &apos;
 Function openWriter_UTF8(path$, Optional mediaDesc As Array) As com.sun.star.text.XTextDocument
 	&apos; Media descriptor
-	If IsMissing(mediaDesc) Then
-	 	Dim mediaDesc(0) As New com.sun.star.beans.PropertyValue
-	Else
-		ReDim Preserve mediaDesc(UBound(mediaDesc()) + 2)
-	End If
-	Dim u% : u = UBound(mediaDesc())
-	mediaDesc(u).Name = &quot;FilterName&quot;
-	mediaDesc(u).Value = &quot;Text (encoded)&quot;
-	mediaDesc(u + 1).Name = &quot;FilterOptions&quot;
-	mediaDesc(u + 1).Value = &quot;UTF8&quot;
-	openWriter_UTF8() = openWriter(path, mediaDesc())
+	Dim desc() : desc = appendPropertyValue(mediaDescriptor(mediaDesc), &quot;FilterName&quot;, &quot;Text (encoded)&quot;)
+	desc = appendPropertyValue(desc, &quot;FilterOptions&quot;, &quot;UTF8&quot;)
+	openWriter_UTF8() = openWriter(path, desc())
 End Function
 
 &apos;
@@ -349,10 +357,7 @@ Function openCalc(Optional path$, Optional mediaDesc As Array) As com.sun.star.p
 			path = convertToUrl(path)
 		End If
 	End If
-	If IsMissing(mediaDesc) Then
-		Dim mediaDesc()
-	End If
-	openCalc() = StarDesktop.loadComponentFromURL(path, &quot;_blank&quot;, 0, mediaDesc())
+	openCalc() = StarDesktop.loadComponentFromURL(path, &quot;_blank&quot;, 0, mediaDescriptor(mediaDesc))
 End Function
 
 &apos;
@@ -366,10 +371,7 @@ Function openImpress(Optional path$, Optional mediaDesc As Array) As com.sun.sta
 			path = convertToUrl(path)
 		End If
 	End If
-	If IsMissing(mediaDesc) Then
-		Dim mediaDesc()
-	End If
-	openImpress() = StarDesktop.loadComponentFromURL(path, &quot;_blank&quot;, 0, mediaDesc())
+	openImpress() = StarDesktop.loadComponentFromURL(path, &quot;_blank&quot;, 0, mediaDescriptor(mediaDesc))
 End Function
 
 &apos;
