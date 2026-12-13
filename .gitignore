@@ -42,3 +42,5 @@ Thumbs.db
 
 # APM dependencies
 apm_modules/
+docs/adr/index.toon
+docs/requirements-index.toon

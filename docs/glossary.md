@@ -8,7 +8,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | allow-list | A list of values that a check accepts; the check rejects every other value. | `none` |
 | AUTO_PUBLISH | A GitHub repository variable; if it is `true`, a push to `master` also runs the publish jobs. | `.github/workflows/ci.yml` |
 | bearer token | The login token that a client sends in the header `Authorization: Bearer`. | `none` |
-| board | The files that record open work and rules: the roadmap, the ADRs, the history files, the glossary, and `docs/ids.yaml`. | `docs/` |
+| board | The files that record open work and rules: the roadmap, the ADRs, the history files, and the glossary. | `docs/` |
 | bucket | The S3 storage place of one user, configured by one line in `etc/buckets`, where `store` and `both` write the file. | `webservice/src/main/groovy/org/odisee/document/BucketFile.groovy` |
 | callback | A URL that Odisee posts the job result to when a job ends, only to a host listed for that user in `etc/callback-hosts`. | `webservice/src/main/groovy/org/odisee/document/CallbackPoster.groovy` |
 | CI | Continuous integration: the GitHub Actions workflow that runs `make` targets for each push and each manual start. | `.github/workflows/ci.yml` |
@@ -38,7 +38,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | replica | One of several Odisee services that share one `ODISEE_HOME` directory. | `none` |
 | request | The XML or JSON body that names a template, the instructions, and the output format. | `webservice/src/main/resources/xml/v2/request.xsd` |
 | revision | One numbered version of a template, stored as `rev/{n}.ott`; `LATEST` selects the highest number. | `webservice/src/main/groovy/org/odisee/document/TemplateLocator.groovy` |
-| roadmap row | One row of `docs/ROADMAP.md`: a feature, a defect, or a question that is not done. | `docs/ROADMAP.md` |
+| roadmap row | One file of `docs/roadmap/`: a feature, a defect, or a question that is not done. | `docs/roadmap/` |
 | run number | The number that GitHub Actions gives each run of the workflow CI; the published version is `<tag>-<run number>`, such as `2.6.0-42`. | `none` |
 | S3 | The storage protocol of Amazon S3, which MinIO and other servers also speak. | `none` |
 | template | A LibreOffice file (`.ott`, `.ots`, or `.otp`) that a user uploads with `POST /template/{name}` or an admin imports with `odictl templates`, under `var/user/{user}/template/`, and that Odisee fills. | `webservice/src/main/groovy/org/odisee/document/TemplateUpload.groovy` |

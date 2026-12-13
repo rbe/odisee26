@@ -12,7 +12,7 @@ proposals: []
 
 ## Plan
 
-`r-plan` was not invoked: the owner answered the 17 service rows of the simplification report by number on 2026-12-07 (W-32). The rows that he moved to later are [W-27](../ROADMAP.md#w-27) to [W-31](../ROADMAP.md#w-31).
+`r-plan` was not invoked: the owner answered the 17 service rows of the simplification report by number on 2026-12-07 (W-32). The rows that he moved to later are [W-27](../roadmap/W-27.md) to [W-31](../roadmap/W-31.md).
 
 ## Develop
 

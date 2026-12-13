@@ -12,7 +12,7 @@ proposals: []
 
 ## Plan
 
-`r-plan` was not invoked: the owner answered 6 numbered questions on 2026-12-13 (W-41). The hand-off per step stays. The state of a pool slot is roadmap row [W-39](../ROADMAP.md#w-39). The review of the Basic modules is roadmap row [W-40](../ROADMAP.md#w-40).
+`r-plan` was not invoked: the owner answered 6 numbered questions on 2026-12-13 (W-41). The hand-off per step stays. The state of a pool slot is roadmap row [W-39](../roadmap/W-39.md). The review of the Basic modules is roadmap row [W-40](../roadmap/W-40.md).
 
 ## Develop
 
