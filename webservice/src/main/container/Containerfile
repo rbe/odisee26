@@ -21,6 +21,7 @@ RUN apt-get update \
         libreoffice-impress \
         fonts-liberation \
         ca-certificates \
+        openssl \
     && rm -f /usr/lib/jvm/java-21-openjdk-*/lib/server/classes_nocoops.jsa \
     && rm -rf /usr/lib/jvm/java-21-openjdk-*/man \
         /var/lib/apt/lists/* \

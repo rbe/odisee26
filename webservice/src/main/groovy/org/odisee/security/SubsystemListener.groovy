@@ -9,9 +9,11 @@
 package org.odisee.security
 
 /**
- * Under OrgMe (rule 12 of rbe/orgme-contract), Odisee listens with plain HTTP on 127.0.0.1 at its fixed port 8080.
- * Spring Boot reads a system property before an environment variable, so these values win over
- * {@code SERVER_PORT}, {@code SERVER_ADDRESS}, and a TLS setting of the image.
+ * Under OrgMe (rule 12 of rbe/orgme-contract, version 3), Odisee listens with HTTPS on 127.0.0.1 at its
+ * fixed port 8080. The certificate is {@code tls/cert.pem} and its key {@code tls/key.pem} in the data
+ * folder; entrypoint.sh of the image writes them. Spring Boot reads a system property before an
+ * environment variable, so these values win over {@code SERVER_PORT}, {@code SERVER_ADDRESS}, and a
+ * TLS setting of the image.
  */
 final class SubsystemListener {
 
@@ -20,6 +22,10 @@ final class SubsystemListener {
     static final String ADDRESS = '127.0.0.1'
 
     static final String PORT = '8080'
+
+    static final String CERT_FILE = 'tls/cert.pem'
+
+    static final String KEY_FILE = 'tls/key.pem'
 
     private SubsystemListener() {
     }
@@ -31,9 +37,12 @@ final class SubsystemListener {
         if (!subsystemDir?.trim()) {
             return false
         }
+        String dir = subsystemDir.trim().replaceAll('/+$', '')
         System.setProperty('server.address', ADDRESS)
         System.setProperty('server.port', PORT)
-        System.setProperty('server.ssl.enabled', 'false')
+        System.setProperty('server.ssl.enabled', 'true')
+        System.setProperty('server.ssl.certificate', "file:${dir}/${CERT_FILE}".toString())
+        System.setProperty('server.ssl.certificate-private-key', "file:${dir}/${KEY_FILE}".toString())
         true
     }
 

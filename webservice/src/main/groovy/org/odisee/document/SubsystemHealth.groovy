@@ -17,7 +17,7 @@ final class SubsystemHealth {
 
     static final String NAME = 'odisee26'
 
-    static final int CONTRACT = 2
+    static final int CONTRACT = 3
 
     private SubsystemHealth() {
     }

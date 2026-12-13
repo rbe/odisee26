@@ -231,8 +231,8 @@ podman pull ghcr.io/rbe/odisee26:2.6.0-<build>
 ----
 
 The published image listens with HTTPS only, on port 8443.
-Without a keystore in `SERVER_SSL_KEY_STORE`, `entrypoint.sh` writes a self-signed certificate to `var/tls/odisee.p12` and replaces it after 800 days.
-To use your own certificate, mount a PKCS12 keystore and set `SERVER_SSL_KEY_STORE`, `SERVER_SSL_KEY_STORE_PASSWORD`, and `SERVER_SSL_KEY_ALIAS`.
+When `var/tls/cert.pem` or `var/tls/key.pem` is missing, or the certificate has expired, `entrypoint.sh` writes a new self-signed certificate there.
+To use your own certificate, mount PEM files and set `SERVER_SSL_CERTIFICATE` and `SERVER_SSL_CERTIFICATE_PRIVATE_KEY`.
 `etc/oidc` names `http://keycloak:8080/realms/odisee`, which is the Keycloak service in this compose file.
 Odisee is on `https://127.0.0.1:8448`.
 The `minio` service runs next to `odisee` on the `odisee-backend` network.
@@ -343,9 +343,10 @@ OrgMe starts Odisee in its pod with two variables (rule 12 of `rbe/orgme-contrac
 `ORGME_SUBSYSTEM_DIR` names the data folder of Odisee.
 That folder is `var`: `user/`, `tmp/`, and `deploy/` are in it.
 `ODISEE_HOME` keeps the program, `bin/`, and `etc/`, so `etc/odiinst` still lists the office instances.
-Odisee then listens with plain HTTP on `127.0.0.1:8080`.
+Odisee then listens with HTTPS on `127.0.0.1:8080`, with `tls/cert.pem` and `tls/key.pem` of that folder.
+`entrypoint.sh` writes a self-signed certificate there when one is missing or expired, and OrgMe trusts only that certificate.
 That wins over `SERVER_PORT`, `SERVER_ADDRESS`, and a TLS setting.
-The context path stays `/odisee`, so OrgMe calls `http://127.0.0.1:8080/odisee`.
+The context path stays `/odisee`, so OrgMe calls `https://127.0.0.1:8080/odisee`.
 
 `ORGME_TOKEN_FILE` names the token file.
 If the file is missing, Odisee writes a new token of 64 hexadecimal characters with mode 0600 at start.
