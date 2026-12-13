@@ -230,12 +230,13 @@ class InstructionPathsTest extends GroovyTestCase {
         withOpenTemplate('HelloOdisee.ott') { XComponent component ->
             List before = graphicNames(component)
 
-            OOoDocumentCategory.executeMacro(component,
+            Object answer = OOoDocumentCategory.executeMacro(component,
                     "Odisee.WriterGraphic.${function}?language=Basic&location=application".toString(),
                     parameters(component, logo.toUri().toString()) as Object[])
 
             List after = graphicNames(component)
-            assertEquals("graphics before ${before}, after ${after}".toString(), before.size() + 1, after.size())
+            assertEquals("the function answered ${answer}, graphics before ${before}, after ${after}".toString(),
+                    before.size() + 1, after.size())
             assertTrue('the new graphic has a width', graphicWidth(component, (after - before)[0] as String) > 0)
         }
     }
