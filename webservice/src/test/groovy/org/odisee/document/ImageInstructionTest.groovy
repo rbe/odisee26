@@ -269,7 +269,13 @@ class ImageInstructionTest extends GroovyTestCase {
     }
 
     private static XComponent graphicComponent(String bookmarkName, Map<String, Object> graphicProps, Closure<?> onSave = null) {
-        XTextRange anchor = proxy([XTextRange]) { method, args -> null }
+        XTextCursor cursor = proxy([XTextCursor]) { method, args -> null }
+        XText text = proxy([XText]) { method, args ->
+            method.name == 'createTextCursorByRange' ? cursor : null
+        }
+        XTextRange anchor = proxy([XTextRange]) { method, args ->
+            method.name == 'getText' ? text : null
+        }
         XTextContent bookmark = proxy([XTextContent]) { method, args ->
             method.name == 'getAnchor' ? anchor : null
         }
@@ -285,10 +291,6 @@ class ImageInstructionTest extends GroovyTestCase {
                 graphicProps[args[0] as String] = args[1]
             }
             null
-        }
-        XTextCursor cursor = proxy([XTextCursor]) { method, args -> null }
-        XText text = proxy([XText]) { method, args ->
-            method.name == 'createTextCursor' ? cursor : null
         }
         Object refreshable = proxy([XEnumerationAccess, XRefreshable]) { method, args -> null }
         proxy([XComponent, XTextDocument, XBookmarksSupplier, XMultiServiceFactory, XTextFieldsSupplier, XStorable]) { method, args ->
