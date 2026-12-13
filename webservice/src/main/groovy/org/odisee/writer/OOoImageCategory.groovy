@@ -21,7 +21,6 @@ import com.sun.star.text.XBookmarksSupplier
 import com.sun.star.text.XText
 import com.sun.star.text.XTextContent
 import com.sun.star.text.XTextCursor
-import com.sun.star.text.XTextDocument
 import com.sun.star.text.XTextRange
 import com.sun.star.uno.Any
 import org.odisee.api.OdiseeException
@@ -160,10 +159,9 @@ class OOoImageCategory {
                 XMultiServiceFactory xMultiServiceFactory = (XMultiServiceFactory) component.uno(com.sun.star.lang.XMultiServiceFactory)
                 Object oGraphic = xMultiServiceFactory.createInstance("com.sun.star.text.TextGraphicObject")
                 XTextContent oGraphicTextContent = com.sun.star.uno.UnoRuntime.queryInterface(XTextContent.class, oGraphic)
-                XTextDocument xTextDocument = (XTextDocument) component.uno(XTextDocument)
-                XText xText = xTextDocument.getText()
-                XTextCursor xTextCursor = xText.createTextCursor()
-                xTextCursor.gotoRange(oBookmarkAnchor, false)
+                // The text of the anchor, not the text of the document: a bookmark in a table cell is in the text of the cell.
+                XText xText = oBookmarkAnchor.getText()
+                XTextCursor xTextCursor = xText.createTextCursorByRange(oBookmarkAnchor)
                 xText.insertTextContent(xTextCursor, oGraphicTextContent, true)
                 XPropertySet xPropSet = com.sun.star.uno.UnoRuntime.queryInterface(XPropertySet.class, oGraphic)
                 xPropSet.setPropertyValue("AnchorType", TextContentAnchorType.AT_PARAGRAPH)
