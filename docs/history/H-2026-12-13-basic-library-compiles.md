@@ -4,7 +4,7 @@ title: The Odisee Basic library compiles again
 status: closed
 adrs: []
 skills: [r-develop, r-record]
-roadmap: [W-40]
+roadmap: []
 proposals: []
 ---
 
