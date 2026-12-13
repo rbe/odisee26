@@ -119,7 +119,7 @@ INSTALL_LAUNCHER = 1
 RUN_IMAGE = 1
 PORT = 8080
 HOST_PORT = 8448
-# The image is built from a context that holds the tested JAR and Odisee.oxt. container.mk
+# The image is built from a context that holds the tested JAR, Odisee.oxt, and the license texts. container.mk
 # builds it for one platform in the build job and for PLATFORMS when it publishes.
 # The Containerfile is copied into the context, so CONTAINERFILE names that copy.
 IMAGE_CONTEXT = build/image-context
@@ -132,7 +132,9 @@ IMAGE_PREPARE = rm -rf build/image-context; \
 	test -f build/dist/application.jar; \
 	cp build/dist/application.jar build/image-context/webservice.jar; \
 	test -f build/dist/Odisee.oxt; \
-	cp build/dist/Odisee.oxt build/image-context/Odisee.oxt
+	cp build/dist/Odisee.oxt build/image-context/Odisee.oxt; \
+	mkdir -p build/image-context/licenses; \
+	cp documentation/src/docs/asciidoc/LICENSE/* build/image-context/licenses/
 IMAGE_BUILD_ARGS = --layers --build-arg projectVersion=$${version:-LocalBuild}
 # USER_NAME is the Keycloak user of `make user`. NAME stays the repository
 # name of sdlc.mk, so the local image is localhost/odisee26:local.

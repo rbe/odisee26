@@ -74,6 +74,8 @@ FROM office AS packages
 
 WORKDIR ${ODISEE_HOME}
 COPY --chown=odisee:odisee --chmod=440 LICENSE.txt .
+# The license texts of Odisee and of the products it ships with, as in the zip.
+COPY --chown=odisee:odisee --chmod=440 licenses/* licenses/
 COPY --chown=odisee:odisee --chmod=550 bin/* bin/
 COPY --chown=odisee:odisee --chmod=440 etc/* etc/
 COPY --chown=odisee:odisee --chmod=550 entrypoint.sh .
