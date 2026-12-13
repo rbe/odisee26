@@ -22,6 +22,8 @@ The sample `test_7_ImageTest_pdf.xml` sends its 2 images as base64 text. Before,
 
 The functions `insertGraphicAtBookmark` and `insertGraphicAtEnd` of the Basic module `WriterGraphic` use a text cursor and the service `com.sun.star.text.TextGraphicObject`. Before, the first one needed the view cursor, and a hidden document has no view. `getLastInsertedGraphic` declares its variable. `InstructionPathsTest` calls both insert functions on a hidden document.
 
+The 2 tests failed on `master`: both functions answered `False` and added no graphic. The cause was not in `WriterGraphic`. The modules `Document` and `WriterTemplate` did not compile, and then LibreOffice runs no function of the Basic library `Odisee`. Five functions declared a parameter again with `Dim`: `openWriter`, `openWriter_UTF8`, `openCalc`, `openImpress`, and `addVarAutoText`. Pull request 132 repaired them: the 4 open functions use the new functions `mediaDescriptor` and `appendPropertyValue`, and `addVarAutoText` assigns its parameter. Pull request 129 adds 2 tests to `InstructionPathsTest`, which call `openWriter_New` and `openCalc`.
+
 The service image holds the 6 license texts under `licenses/`. The `Makefile` and the Gradle task `prepareOdiseeImage` copy them into the build context.
 
 ## Review

@@ -3,12 +3,15 @@ package org.odisee.document
 // id: ADR-0001
 // id: ADR-0002
 
+import com.sun.star.beans.PropertyValue
 import com.sun.star.beans.XPropertySet
 import com.sun.star.lang.XComponent
+import com.sun.star.lang.XServiceInfo
 import com.sun.star.text.XTextCursor
 import com.sun.star.text.XTextGraphicObjectsSupplier
 import com.sun.star.text.XTextTable
 import com.sun.star.text.XTextTablesSupplier
+import com.sun.star.uno.UnoRuntime
 import groovy.test.GroovyTestCase
 import groovy.xml.DOMBuilder
 import org.apache.pdfbox.Loader
@@ -230,13 +233,45 @@ class InstructionPathsTest extends GroovyTestCase {
         withOpenTemplate('HelloOdisee.ott') { XComponent component ->
             List before = graphicNames(component)
 
-            OOoDocumentCategory.executeMacro(component,
+            Object answer = OOoDocumentCategory.executeMacro(component,
                     "Odisee.WriterGraphic.${function}?language=Basic&location=application".toString(),
                     parameters(component, logo.toUri().toString()) as Object[])
 
             List after = graphicNames(component)
-            assertEquals("graphics before ${before}, after ${after}".toString(), before.size() + 1, after.size())
+            assertEquals("the function answered ${answer}, graphics before ${before}, after ${after}".toString(),
+                    before.size() + 1, after.size())
             assertTrue('the new graphic has a width', graphicWidth(component, (after - before)[0] as String) > 0)
+        }
+    }
+
+    void testBasicOpenWriterAnswersAHiddenTextDocument() {
+        assertBasicFunctionOpensADocument('openWriter_New', 'com.sun.star.text.TextDocument')
+    }
+
+    void testBasicOpenCalcAnswersAHiddenSpreadsheet() {
+        assertBasicFunctionOpensADocument('openCalc', 'com.sun.star.sheet.SpreadsheetDocument',
+                'private:factory/scalc')
+    }
+
+    /** Calls an open function of the Odisee Basic module Document with a media descriptor that hides the document. */
+    private void assertBasicFunctionOpensADocument(String function, String service, String... path) {
+        PropertyValue hidden = new PropertyValue()
+        hidden.Name = 'Hidden'
+        hidden.Value = Boolean.TRUE
+        PropertyValue[] mediaDescriptor = [hidden] as PropertyValue[]
+        List parameters = (path as List) + [mediaDescriptor]
+        withOpenTemplate('HelloOdisee.ott') { XComponent component ->
+            Object answer = OOoDocumentCategory.executeMacro(component,
+                    "Odisee.Document.${function}?language=Basic&location=application".toString(),
+                    parameters as Object[])
+
+            XComponent opened = UnoRuntime.queryInterface(XComponent, answer)
+            assertNotNull("the function answered ${answer}".toString(), opened)
+            try {
+                assertTrue(UnoRuntime.queryInterface(XServiceInfo, opened).supportsService(service))
+            } finally {
+                OOoDocumentCategory.close(opened)
+            }
         }
     }
 
