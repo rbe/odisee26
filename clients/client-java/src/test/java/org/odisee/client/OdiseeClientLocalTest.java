@@ -270,6 +270,13 @@ public class OdiseeClientLocalTest {
     return Path.of("src/test/resources").resolve(name);
   }
 
+  /**
+   * The default client asks the server to change to HTTP/2 inside the first request. The server
+   * answers such a request with status 413 when its body is larger than 4096 bytes.
+   */
+  private static final HttpClient HTTP_1_1 =
+      HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
+
   private static byte[] postRequest(final Path file) throws Exception {
     final HttpRequest request =
         HttpRequest.newBuilder(URI.create(generateUrl))
@@ -278,7 +285,7 @@ public class OdiseeClientLocalTest {
             .POST(HttpRequest.BodyPublishers.ofFile(file))
             .build();
     final HttpResponse<byte[]> response =
-        HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofByteArray());
+        HTTP_1_1.send(request, HttpResponse.BodyHandlers.ofByteArray());
     assertEquals(
         new String(response.body(), StandardCharsets.UTF_8) + tail(serverLog),
         200,
