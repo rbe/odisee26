@@ -46,9 +46,7 @@ class OOoTextTableCategory {
      */
     static XTextTablesSupplier textTablesSupplier(XComponent component) {
         Profile.time('OOoTextTableCategory.textTablesSupplier', {
-            use(UnoCategory) {
-                component.uno(XTextTablesSupplier)
-            }
+            UnoCategory.uno(component, XTextTablesSupplier)
         }) as XTextTablesSupplier
     }
 
@@ -104,10 +102,8 @@ class OOoTextTableCategory {
      */
     static XCell getTextTableCell(XTextTable textTable, Integer row, Integer column) {
         Profile.time("OOoTextTableCategory.getTextTableCell($row, $column)", {
-            use(UnoCategory) {
-                XCellRange xCellRange = (XCellRange) textTable.uno(XCellRange)
-                xCellRange.getCellByPosition(column, row)
-            }
+            XCellRange xCellRange = (XCellRange) UnoCategory.uno(textTable, XCellRange)
+            xCellRange.getCellByPosition(column, row)
         }) as XCell
     }
 
@@ -116,9 +112,7 @@ class OOoTextTableCategory {
      */
     static XCell getTextTableCell(XTextTable textTable, String coord) {
         Profile.time("OOoTextTableCategory.getTextTableCell(coord=$coord)", {
-            use(UnoCategory) {
-                textTable.getCellByName(coord)
-            }
+            textTable.getCellByName(coord)
         }) as XCell
     }
 

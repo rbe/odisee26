@@ -272,9 +272,7 @@ class OOoDocumentCategory {
     static save(XComponent component) {
         use(UnoCategory) {
             refresh(component)
-            use(OOoFieldCategory) {
-                component.refreshTextFields()
-            }
+            OOoFieldCategory.refreshTextFields(component)
             XStorable xStorable = (XStorable) component.uno(XStorable)
             xStorable.store()
         }
@@ -422,10 +420,8 @@ class OOoDocumentCategory {
      */
     static refresh(XComponent component) {
         Profile.time 'OOoDocumentCategory.refresh', {
-            use(UnoCategory) {
-                XRefreshable xRefreshable = (XRefreshable) component.uno(XRefreshable)
-                xRefreshable.refresh()
-            }
+            XRefreshable xRefreshable = (XRefreshable) UnoCategory.uno(component, XRefreshable)
+            xRefreshable.refresh()
         }
     }
 

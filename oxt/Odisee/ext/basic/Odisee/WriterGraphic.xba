@@ -103,14 +103,7 @@ End Function
 &apos;
 Function insertGraphicAtBookmark(oDoc As Object, bookmark$, url$) As Boolean
 	Dim oAnchor : oAnchor = oDoc.Bookmarks.getByName(bookmark).getAnchor()
-	Dim oCursor : oCursor = oDoc.CurrentController.getViewCursor()
-	oCursor.gotoRange(oAnchor, False)
-	Dim oGraph : oGraph = oDoc.createInstance(&quot;com.sun.star.text.GraphicObject&quot;)
-	With oGraph
-		.GraphicURL = url
-		.AnchorType = com.sun.star.text.TextContentAnchorType.AS_CHARACTER
-	End With
-	oDoc.Text.insertTextContent(oCursor, oGraph, False)
+	insertGraphicAtRange(oDoc, oAnchor, url)
 	insertGraphicAtBookmark() = True
 End Function
 
@@ -118,17 +111,22 @@ End Function
 &apos;
 &apos;
 Function insertGraphicAtEnd(oDoc As Object, url$) As Boolean
-	Dim oText : oText = oDoc.getText() 
-	Dim oCursor : oCursor = oText.createTextCursor() 
-	oCursor.gotoEnd(False) 
-	Dim oGraph : oGraph = oDoc.createInstance(&quot;com.sun.star.text.GraphicObject&quot;)
-	With oGraph
-		.GraphicURL = url
-		.AnchorType = com.sun.star.text.TextContentAnchorType.AS_CHARACTER
-	End With
-	oText.insertTextContent(oCursor, oGraph, False)
+	insertGraphicAtRange(oDoc, oDoc.getText().getEnd(), url)
 	insertGraphicAtEnd() = True
 End Function
+
+&apos;
+&apos; Insert a graphic at a text range. Needs no view, so it works in a hidden document.
+&apos; The graphic is inserted first and gets its URL after that, as LibreOffice loads it then.
+&apos;
+Sub insertGraphicAtRange(oDoc As Object, oRange As Object, url$)
+	Dim oText : oText = oRange.getText()
+	Dim oCursor : oCursor = oText.createTextCursorByRange(oRange)
+	Dim oGraph : oGraph = oDoc.createInstance(&quot;com.sun.star.text.TextGraphicObject&quot;)
+	oText.insertTextContent(oCursor, oGraph, False)
+	oGraph.AnchorType = com.sun.star.text.TextContentAnchorType.AS_CHARACTER
+	oGraph.GraphicURL = convertToUrl(url)
+End Sub
 
 &apos;
 &apos; Uses a view cursor and dispatcher to insert a graphic
@@ -185,7 +183,8 @@ End Function
 &apos;
 &apos;
 Function getLastInsertedGraphic(oDoc As Object) As com.sun.star.drawing.GraphicObjectShape
-	getLastInsertedGraphic() = oDoc.GraphicObjects.getByIndex(oGraphicObjects.Count - 1)
+	Dim oGraphicObjects : oGraphicObjects = oDoc.GraphicObjects
+	getLastInsertedGraphic() = oGraphicObjects.getByIndex(oGraphicObjects.Count - 1)
 End Function
 
 &apos;

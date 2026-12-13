@@ -284,7 +284,7 @@ val imageBuildDir = layout.buildDirectory.dir("container/odisee")
 
 tasks.register<Copy>("prepareOdiseeImage") {
     group = "Odisee"
-    description = "Stage the service image context with the JAR and Odisee.oxt"
+    description = "Stage the service image context with the JAR, Odisee.oxt, and the license texts"
     dependsOn(tasks.named("bootJar"), ":oxt:buildExtension")
     doFirst {
         imageBuildDir.get().asFile.resolve("var").deleteRecursively()
@@ -294,6 +294,10 @@ tasks.register<Copy>("prepareOdiseeImage") {
     }
     from(tasks.named("bootJar"))
     from(rootProject.file("oxt/Odisee/dist/Odisee.oxt"))
+    // The license texts of Odisee and of the products it ships with, as in the zip.
+    from(rootProject.file("documentation/src/docs/asciidoc/LICENSE")) {
+        into("licenses")
+    }
     into(imageBuildDir)
 }
 

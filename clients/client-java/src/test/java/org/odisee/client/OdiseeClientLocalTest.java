@@ -200,6 +200,16 @@ public class OdiseeClientLocalTest {
   }
 
   @Test
+  public void imageTestRequestFileAddsTwoImages() throws Exception {
+    final byte[] template =
+        Files.readAllBytes(containerVar().resolve("template").resolve("ImageTest.ott"));
+
+    final byte[] odt = postRequestFile("test_7_ImageTest_pdf.xml");
+
+    assertEquals(imageCount(template) + 2, imageCount(odt));
+  }
+
+  @Test
   public void noCredentialsIs401AndWritesNoPdf() throws Exception {
     final Path output = home.resolve("var/user").resolve(USER).resolve("output");
     final Set<String> before = filesUnder(output);
@@ -297,6 +307,21 @@ public class OdiseeClientLocalTest {
     assertTrue(text.toString(), text.toString().contains(value));
   }
 
+  /** The number of images in the content of an OpenDocument file. */
+  private static int imageCount(final byte[] document) throws IOException {
+    try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(document))) {
+      ZipEntry entry;
+      while ((entry = zip.getNextEntry()) != null) {
+        if (entry.getName().equals("content.xml")) {
+          final String content = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+          return content.split("<draw:image", -1).length - 1;
+        }
+      }
+    }
+    fail("The document has no content.xml");
+    return 0;
+  }
+
   private static void assertPdfContains(final byte[] pdf, final String value) throws IOException {
     final String text = pdfText(pdf);
     assertTrue(text, text.contains(value));
@@ -330,7 +355,7 @@ public class OdiseeClientLocalTest {
     Files.createDirectories(userRoot.resolve("work"));
     Files.createDirectories(userRoot.resolve("output"));
     LetterTemplate.write(userRoot.resolve("template").resolve("Letter.ott"));
-    for (final String template : List.of("HalloOdisee.ott", "HelloOdisee.ott", "SectionTest.ott")) {
+    for (final String template : List.of("HalloOdisee.ott", "HelloOdisee.ott", "ImageTest.ott", "SectionTest.ott")) {
       final Path source = containerVar().resolve("template").resolve(template);
       if (!Files.isRegularFile(source)) {
         fail("Template is missing: " + source);

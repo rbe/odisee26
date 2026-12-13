@@ -22,10 +22,8 @@ class OOoCursorCategory {
      * Get an autotext.
      */
     static com.sun.star.text.XTextCursor getTextCursor(com.sun.star.lang.XComponent component) {
-        use(UnoCategory) {
-            com.sun.star.text.XText sup = component.uno(com.sun.star.text.XTextDocument).text
-            /*com.sun.star.text.XTextCursor*/ sup.createTextCursor()
-        }
+        com.sun.star.text.XText sup = UnoCategory.uno(component, com.sun.star.text.XTextDocument).text
+        sup.createTextCursor()
     }
 
 }
