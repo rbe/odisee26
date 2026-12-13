@@ -132,11 +132,12 @@ val readyFunctions = """
         bash -c "echo >/dev/tcp/127.0.0.1/${'$'}1" 2>/dev/null
     }
     # http_ok URL PORT: curl or python3 asks the URL. Without both, an open port counts.
+    # Both accept the self-signed certificate of the odisee image.
     http_ok() {
         if command -v curl >/dev/null 2>&1; then
-            curl -fsS "${'$'}1" >/dev/null 2>&1
+            curl -fsSk "${'$'}1" >/dev/null 2>&1
         elif command -v python3 >/dev/null 2>&1; then
-            python3 -c 'import sys, urllib.request; urllib.request.urlopen(sys.argv[1], timeout=2)' "${'$'}1" 2>/dev/null
+            python3 -c 'import ssl, sys, urllib.request; urllib.request.urlopen(sys.argv[1], timeout=2, context=ssl._create_unverified_context())' "${'$'}1" 2>/dev/null
         else
             port_open "${'$'}2"
         fi
@@ -329,7 +330,7 @@ tasks.register<Exec>("startStack") {
             ready = """
                 http_ok http://127.0.0.1:9000/minio/health/live 9000 \
                     && http_ok http://127.0.0.1:8180/realms/odisee/.well-known/openid-configuration 8180 \
-                    && http_ok http://127.0.0.1:8080/odisee/ready 8080
+                    && http_ok https://127.0.0.1:8448/odisee/ready 8448
             """,
             seconds = 180,
             failure = "odisee, minio, or keycloak did not become ready",

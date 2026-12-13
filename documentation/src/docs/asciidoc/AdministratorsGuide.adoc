@@ -9,7 +9,7 @@ It holds LibreOffice, Java, and `odictl`, so the host needs only Podman.
 2. In a checkout of the repository, run `make install`.
 It writes the launcher `$HOME/.local/bin/odisee26`, or `$PREFIX/bin/odisee26` when `PREFIX` is set, that runs the image.
 3. Start Odisee: `odisee26`.
-The service listens on port 8080 with context path `/odisee`.
+The service listens with HTTPS on `https://127.0.0.1:8448/odisee`. The image makes a self-signed certificate on its first start.
 
 === Installation
 
@@ -19,7 +19,7 @@ The service listens on port 8080 with context path `/odisee`.
 [source,bash]
 ----
 podman pull ghcr.io/rbe/odisee26:2.6.0-<build>
-podman run -it -p 8080:8080 ghcr.io/rbe/odisee26:2.6.0-<build>
+podman run -it -p 127.0.0.1:8448:8443 ghcr.io/rbe/odisee26:2.6.0-<build>
 ----
 
 The version of an image has the shape `MAJOR.MINOR.PATCH-<build>`, for example `2.6.0-42`.
@@ -230,9 +230,11 @@ The tag of an image is the version of the release. The tag `latest` names the ne
 podman pull ghcr.io/rbe/odisee26:2.6.0-<build>
 ----
 
-The published image listens on port 8080.
+The published image listens with HTTPS only, on port 8443.
+Without a keystore in `SERVER_SSL_KEY_STORE`, `entrypoint.sh` writes a self-signed certificate to `var/tls/odisee.p12` and replaces it after 800 days.
+To use your own certificate, mount a PKCS12 keystore and set `SERVER_SSL_KEY_STORE`, `SERVER_SSL_KEY_STORE_PASSWORD`, and `SERVER_SSL_KEY_ALIAS`.
 `etc/oidc` names `http://keycloak:8080/realms/odisee`, which is the Keycloak service in this compose file.
-Odisee is on port 8080.
+Odisee is on `https://127.0.0.1:8448`.
 The `minio` service runs next to `odisee` on the `odisee-backend` network.
 Its image is `alpine/minio`, a MinIO community release. `compose.yaml` names the tag.
 Upstream `minio/minio` is not published for an anonymous pull, so the compose file pins this image instead.

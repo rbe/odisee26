@@ -11,7 +11,7 @@ services:
       - ODISEE_KEYCLOAK_ADMIN=admin
       - ODISEE_KEYCLOAK_ADMIN_PASSWORD=admin
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8448:8443"
     volumes:
       - odiseevar:/home/odisee/var:rw
     networks:
