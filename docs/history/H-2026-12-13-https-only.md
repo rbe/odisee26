@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-https-only
 title: The odisee image serves HTTPS only
-status: started
+status: closed
 adrs: []
 skills: [r-develop, r-shell, r-record]
 roadmap: []
@@ -24,4 +24,4 @@ The function of `entrypoint.sh`, run on the host with the built JAR, served TLS 
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-liuxgr` into `master` ships this slice.
