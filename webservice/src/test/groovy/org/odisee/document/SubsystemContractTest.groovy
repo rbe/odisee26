@@ -18,7 +18,7 @@ class SubsystemContractTest extends GroovyTestCase {
 
     void testHealthNamesOdiseeItsVersionAndContractTwo() {
         Map body = new JsonSlurper().parseText(SubsystemHealth.json('2.6.0')) as Map
-        assertEquals([name: 'odisee26', version: '2.6.0', contract: 2], body)
+        assertEquals([name: 'odisee26', version: '2.6.0', contract: 3], body)
         assertEquals('unknown', (new JsonSlurper().parseText(SubsystemHealth.json(null)) as Map).version)
     }
 
@@ -70,8 +70,9 @@ class SubsystemContractTest extends GroovyTestCase {
         }
     }
 
-    void testUnderOrgmeOdiseeListensWithPlainHttpOnLoopbackPort8080() {
-        List<String> keys = ['server.address', 'server.port', 'server.ssl.enabled']
+    void testUnderOrgmeOdiseeListensWithHttpsOnLoopbackPort8080WithTheCertificateOfItsDataFolder() {
+        List<String> keys = ['server.address', 'server.port', 'server.ssl.enabled',
+                             'server.ssl.certificate', 'server.ssl.certificate-private-key']
         Map<String, String> before = keys.collectEntries { [(it): System.getProperty(it)] }
         try {
             assertFalse(SubsystemListener.apply(null))
@@ -79,7 +80,9 @@ class SubsystemContractTest extends GroovyTestCase {
             assertTrue(SubsystemListener.apply('/data/odisee26'))
             assertEquals('127.0.0.1', System.getProperty('server.address'))
             assertEquals('8080', System.getProperty('server.port'))
-            assertEquals('false', System.getProperty('server.ssl.enabled'))
+            assertEquals('true', System.getProperty('server.ssl.enabled'))
+            assertEquals('file:/data/odisee26/tls/cert.pem', System.getProperty('server.ssl.certificate'))
+            assertEquals('file:/data/odisee26/tls/key.pem', System.getProperty('server.ssl.certificate-private-key'))
         } finally {
             before.each { String key, String value ->
                 value == null ? System.clearProperty(key) : System.setProperty(key, value)

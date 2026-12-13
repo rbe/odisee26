@@ -20,7 +20,8 @@ RUN apt-get update -qq > /dev/null \
         libreoffice-calc \
         libreoffice-impress \
         fonts-liberation \
-        ca-certificates > /dev/null \
+        ca-certificates \
+        openssl > /dev/null \
     && rm -f /usr/lib/jvm/java-21-openjdk-*/lib/server/classes_nocoops.jsa \
     && rm -rf /usr/lib/jvm/java-21-openjdk-*/man \
         /var/lib/apt/lists/* \

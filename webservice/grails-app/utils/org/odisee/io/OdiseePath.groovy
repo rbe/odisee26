@@ -164,7 +164,7 @@ class OdiseePath {
         log.info "  ODISEE_HOME:   ${ODISEE_HOME}"
         log.info "  ODISEE_VAR:    ${ODISEE_VAR}"
         if (ORGME_SUBSYSTEM_DIR != null) {
-            log.info "  OrgMe subsystem: data folder ${ORGME_SUBSYSTEM_DIR}, plain HTTP on 127.0.0.1:8080"
+            log.info "  OrgMe subsystem: data folder ${ORGME_SUBSYSTEM_DIR}, HTTPS on 127.0.0.1:8080"
         }
         String tokenFile = System.getenv('ORGME_TOKEN_FILE') ?: System.getProperty('ORGME_TOKEN_FILE')
         if (tokenFile) {
