@@ -270,7 +270,7 @@ clean: ## Remove build/ and .gradle/
 _setup:
 	@set -eu; \
 	$(GRADLE) --version; \
-	$(GRADLE) :dependencies :webservice:dependencies :clients:client-java:dependencies :documentation:dependencies; \
+	$(GRADLE) -q :dependencies :webservice:dependencies :clients:client-java:dependencies :documentation:dependencies > /dev/null; \
 	printf '# setup\n\nDependencies resolved into the Gradle cache. JDK 21 in Podman.\n' > build/summaries/setup.md
 
 _build:
