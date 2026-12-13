@@ -211,6 +211,35 @@ class InstructionPathsTest extends GroovyTestCase {
         }
     }
 
+    void testBasicInsertGraphicAtBookmarkAddsOneGraphicToAHiddenDocument() {
+        assertBasicFunctionAddsOneGraphic('insertGraphicAtBookmark') { XComponent component, String url ->
+            [component, 'OdiseeLogo', url] as Object[]
+        }
+    }
+
+    void testBasicInsertGraphicAtEndAddsOneGraphicToAHiddenDocument() {
+        assertBasicFunctionAddsOneGraphic('insertGraphicAtEnd') { XComponent component, String url ->
+            [component, url] as Object[]
+        }
+    }
+
+    /** Calls a function of the Odisee Basic module WriterGraphic with the hidden document as its first parameter. */
+    private void assertBasicFunctionAddsOneGraphic(String function, Closure parameters) {
+        Path logo = templates.resolve('Odisee_Logo.png')
+        Files.copy(containerVar().resolve('image/Odisee_Logo.png'), logo, StandardCopyOption.REPLACE_EXISTING)
+        withOpenTemplate('HelloOdisee.ott') { XComponent component ->
+            List before = graphicNames(component)
+
+            OOoDocumentCategory.executeMacro(component,
+                    "Odisee.WriterGraphic.${function}?language=Basic&location=application".toString(),
+                    parameters(component, logo.toUri().toString()) as Object[])
+
+            List after = graphicNames(component)
+            assertEquals("graphics before ${before}, after ${after}".toString(), before.size() + 1, after.size())
+            assertTrue('the new graphic has a width', graphicWidth(component, (after - before)[0] as String) > 0)
+        }
+    }
+
     private static int graphicWidth(XComponent component, String name) {
         use(UnoCategory) {
             def graphic = component.uno(XTextGraphicObjectsSupplier).graphicObjects.getByName(name)
