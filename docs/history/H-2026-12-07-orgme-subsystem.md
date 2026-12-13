@@ -16,7 +16,7 @@ The rest of P-1; the owner asked on 2026-12-07 to build all of it. Chosen by the
 
 ## Develop
 
-`ORGME_TOKEN_FILE` logs in as `orgme` beside OpenID Connect ([ADR-0003](../adr/ADR-0003.md)). `ORGME_SUBSYSTEM_DIR` holds the data, and Odisee listens on `127.0.0.1:8080` ([ADR-0004](../adr/ADR-0004.md)). `GET /health`, `GET /jobs/{id}` ([ADR-0006](../adr/ADR-0006.md)), the JSON error body ([ADR-0001](../adr/ADR-0001.md)), `shared/openapi.json`, and `make contract-check`. [W-38](../ROADMAP.md#w-38) records the HTML 404 of an unknown path.
+`ORGME_TOKEN_FILE` logs in as `orgme` beside OpenID Connect ([ADR-0003](../adr/ADR-0003.md)). `ORGME_SUBSYSTEM_DIR` holds the data, and Odisee listens on `127.0.0.1:8080` ([ADR-0004](../adr/ADR-0004.md)). `GET /health`, `GET /jobs/{id}` ([ADR-0006](../adr/ADR-0006.md)), the JSON error body ([ADR-0001](../adr/ADR-0001.md)), `shared/openapi.json`, and `make contract-check`. [W-38](../roadmap/W-38.md) records the HTML 404 of an unknown path.
 
 ## Review
 
