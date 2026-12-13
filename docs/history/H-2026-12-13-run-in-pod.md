@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-run-in-pod
 title: make run starts the local image in a pod
-status: started
+status: closed
 adrs: []
 skills: [r-develop, r-record]
 roadmap: []
@@ -24,4 +24,4 @@ The `Makefile` sets `RUN_IMAGE = 1` and drops its own `run`. `make run` starts `
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-liuxgr` into `master` ships this slice.
