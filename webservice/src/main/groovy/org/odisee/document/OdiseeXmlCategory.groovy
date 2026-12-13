@@ -89,18 +89,14 @@ class OdiseeXmlCategory {
         String pre = macro?.pre?.name?.toString()?.trim()
         if (pre) {
             MacroNames.requireReference(pre)
-            use(OOoDocumentCategory) {
-                template.executeMacro(pre, (macro.pre.params ?: []) as Object[])
-            }
+            OOoDocumentCategory.executeMacro(template, pre, (macro.pre.params ?: []) as Object[])
         }
         // Execute closure
         closure(template)
         String post = macro?.post?.name?.toString()?.trim()
         if (post) {
             MacroNames.requireReference(post)
-            use(OOoDocumentCategory) {
-                template.executeMacro(post, (macro.post.params ?: []) as Object[])
-            }
+            OOoDocumentCategory.executeMacro(template, post, (macro.post.params ?: []) as Object[])
         }
     }
 
@@ -150,9 +146,7 @@ class OdiseeXmlCategory {
         OdiseeXmlCategory.processInstruction template, { t ->
             String bmName = bookmark.'@name'.toString()
             String bmContent = bookmark.text()?.toString() ?: ''
-            use(OOoBookmarkCategory) {
-                t[bmName] = bmContent
-            }
+            OOoBookmarkCategory.setTextAtBookmark(t as XComponent, bmName, bmContent)
         }, [post: [name: bookmark.'@post-macro'.toString()]]
     }
 
@@ -302,9 +296,7 @@ class OdiseeXmlCategory {
             } else {
                 params = [] as Object[]
             }
-            use(OOoDocumentCategory) {
-                template.executeMacro(macroUrl, params)
-            }
+            OOoDocumentCategory.executeMacro(template, macroUrl, params)
         }
     }
 
@@ -489,9 +481,7 @@ class OdiseeXmlCategory {
             boolean leavePool = false
             try {
                 xComponent = (XComponent) withinOffice('open', UnoCall.deadlineMillis()) {
-                    use(OOoDocumentCategory) {
-                        arg.template.open(oooConnection, [Hidden: hidden])
-                    }
+                    OOoDocumentCategory.open(arg.template as Path, oooConnection, [Hidden: hidden])
                 }
                 OfficeDocumentType application = applicationOf(xComponent, arg.template as Path)
                 List<String> failures = []
@@ -520,9 +510,7 @@ class OdiseeXmlCategory {
                 }
                 if (application == OfficeDocumentType.TEXT) {
                     withinOffice('instruction', UnoCall.deadlineMillis()) {
-                        use(OOoFieldCategory) {
-                            xComponent.refreshTextFields()
-                        }
+                        OOoFieldCategory.refreshTextFields(xComponent)
                         null
                     }
                 }
@@ -531,9 +519,7 @@ class OdiseeXmlCategory {
                     if (preSaveMacro) {
                         MacroNames.requireReference(preSaveMacro)
                         withinOffice('instruction', UnoCall.deadlineMillis()) {
-                            use(OOoDocumentCategory) {
-                                xComponent.executeMacro(preSaveMacro)
-                            }
+                            OOoDocumentCategory.executeMacro(xComponent, preSaveMacro)
                             null
                         }
                     }
@@ -557,9 +543,7 @@ class OdiseeXmlCategory {
                     if (postSaveMacro) {
                         MacroNames.requireReference(postSaveMacro)
                         withinOffice('instruction', UnoCall.deadlineMillis()) {
-                            use(OOoDocumentCategory) {
-                                xComponent.executeMacro(postSaveMacro)
-                            }
+                            OOoDocumentCategory.executeMacro(xComponent, postSaveMacro)
                             null
                         }
                     }
@@ -575,9 +559,7 @@ class OdiseeXmlCategory {
                     long closeBudget = leavePool ? UnoCall.closeDeadlineMillis() : UnoCall.deadlineMillis()
                     try {
                         withinOffice('close', closeBudget) {
-                            use(OOoDocumentCategory) {
-                                xComponent.close()
-                            }
+                            OOoDocumentCategory.close(xComponent)
                             null
                         }
                     } catch (UnoDeadlineExceeded closeDeadline) {

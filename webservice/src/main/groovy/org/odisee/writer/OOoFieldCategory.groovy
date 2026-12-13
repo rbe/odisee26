@@ -63,9 +63,7 @@ class OOoFieldCategory {
      */
     static XTextFieldsSupplier textFieldsSupplier(XComponent component) {
         Profile.time("OOoFieldCategory.textFieldsSupplier", {
-            use(UnoCategory) {
-                component.uno(XTextFieldsSupplier)
-            }
+            UnoCategory.uno(component, XTextFieldsSupplier)
         }) as XTextFieldsSupplier
     }
 
@@ -76,8 +74,8 @@ class OOoFieldCategory {
         Profile.time "OOoFieldCategory.hasUserField($name)", {
             name = toFqufn(name)
             // Get XTextFieldMasters and query for userfield
-            XTextFieldsSupplier textFieldsSupplier = component.textFieldsSupplier()
-            XNameAccess textFieldMasters = textFieldsSupplier.textFieldMasters
+            XTextFieldsSupplier supplier = textFieldsSupplier(component)
+            XNameAccess textFieldMasters = supplier.textFieldMasters
             textFieldMasters.hasByName(name) ?: false
         }
     }
@@ -207,9 +205,7 @@ class OOoFieldCategory {
         nameContent.each { k, v ->
             // TODO Don't get old content
             //s[k] = component.setUserFieldContent(k, v)
-            use(OOoFieldCategory) {
-                component.setUserFieldContent(k, v)
-            }
+            setUserFieldContent(component, k, v)
         }
         s
     }
@@ -221,7 +217,7 @@ class OOoFieldCategory {
         Profile.time "OOoFieldCategory.refreshTextFields", {
             use(UnoCategory) {
                 //println "OOoFieldCategory.refreshTextFields: ${component}"
-                def supplier = component.textFieldsSupplier()
+                def supplier = textFieldsSupplier(component)
                 def textfields = supplier.textFields
                 def xRefreshable = textfields.uno(XRefreshable)
                 xRefreshable.refresh()
@@ -245,9 +241,7 @@ class OOoFieldCategory {
      *}* </pre>
      */
     def static get(XComponent component, String name) {
-        use(OOoFieldCategory) {
-            component.getUserFieldContent(name)
-        }
+        getUserFieldContent(component, name)
     }
 
     /**
@@ -257,9 +251,7 @@ class OOoFieldCategory {
      *}* </pre>
      */
     def static set(XComponent component, String name, Object value) {
-        use(OOoFieldCategory) {
-            component.setUserFieldContent(name, value)
-        }
+        setUserFieldContent(component, name, value)
     }
 
 }
