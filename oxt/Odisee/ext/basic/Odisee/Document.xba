@@ -287,22 +287,36 @@ Function openWriter(Optional path$, Optional mediaDesc As Array, Optional execut
 	If IsMissing(executeMacro) Then
 		executeMacro = True
 	End If
-	&apos; Media descriptor
-	If IsMissing(mediaDesc) Then
-	 	Dim mediaDesc(0) As New com.sun.star.beans.PropertyValue
-	Else
-		ReDim Preserve mediaDesc(UBound(mediaDesc()) + 1)
+	&apos; Media descriptor: the given entries and one more entry
+	Dim given()
+	If Not IsMissing(mediaDesc) Then
+		given = mediaDesc
 	End If
+	Dim desc() : desc = extendPropertyValues(given(), 1)
 	&apos; Set macro execution mode
-	Dim u% : u = UBound(mediaDesc())
-	mediaDesc(u).Name = &quot;MacroExecutionMode&quot;
+	Dim u% : u = UBound(desc())
+	desc(u).Name = &quot;MacroExecutionMode&quot;
 	If executeMacro Then
-		mediaDesc(u).Value = com.sun.star.document.MacroExecMode.ALWAYS_EXECUTE_NO_WARN
+		desc(u).Value = com.sun.star.document.MacroExecMode.ALWAYS_EXECUTE_NO_WARN
 	Else
-		mediaDesc(u).Value = com.sun.star.document.MacroExecMode.NEVER_EXECUTE
+		desc(u).Value = com.sun.star.document.MacroExecMode.NEVER_EXECUTE
 	End If
 	&apos; Open Writer document
-	openWriter() = StarDesktop.loadComponentFromURL(convertToUrl(path), &quot;_blank&quot;, 0, mediaDesc())
+	openWriter() = StarDesktop.loadComponentFromURL(convertToUrl(path), &quot;_blank&quot;, 0, desc())
+End Function
+
+&apos;
+&apos; Answer a new array of PropertyValue: the given entries and count more entries.
+&apos; A function cannot declare its own parameter again, so it copies the parameter with this function.
+&apos;
+Function extendPropertyValues(given(), count%) As Variant
+	Dim n% : n = UBound(given()) + count
+	Dim extended(n) As New com.sun.star.beans.PropertyValue
+	Dim i%
+	For i = 0 To UBound(given())
+		extended(i) = given(i)
+	Next
+	extendPropertyValues() = extended()
 End Function
 
 &apos;
@@ -316,18 +330,18 @@ End Function
 &apos;
 &apos;
 Function openWriter_UTF8(path$, Optional mediaDesc As Array) As com.sun.star.text.XTextDocument
-	&apos; Media descriptor
-	If IsMissing(mediaDesc) Then
-	 	Dim mediaDesc(0) As New com.sun.star.beans.PropertyValue
-	Else
-		ReDim Preserve mediaDesc(UBound(mediaDesc()) + 2)
+	&apos; Media descriptor: the given entries and two more entries
+	Dim given()
+	If Not IsMissing(mediaDesc) Then
+		given = mediaDesc
 	End If
-	Dim u% : u = UBound(mediaDesc())
-	mediaDesc(u).Name = &quot;FilterName&quot;
-	mediaDesc(u).Value = &quot;Text (encoded)&quot;
-	mediaDesc(u + 1).Name = &quot;FilterOptions&quot;
-	mediaDesc(u + 1).Value = &quot;UTF8&quot;
-	openWriter_UTF8() = openWriter(path, mediaDesc())
+	Dim desc() : desc = extendPropertyValues(given(), 2)
+	Dim u% : u = UBound(desc()) - 1
+	desc(u).Name = &quot;FilterName&quot;
+	desc(u).Value = &quot;Text (encoded)&quot;
+	desc(u + 1).Name = &quot;FilterOptions&quot;
+	desc(u + 1).Value = &quot;UTF8&quot;
+	openWriter_UTF8() = openWriter(path, desc())
 End Function
 
 &apos;
@@ -349,10 +363,11 @@ Function openCalc(Optional path$, Optional mediaDesc As Array) As com.sun.star.p
 			path = convertToUrl(path)
 		End If
 	End If
-	If IsMissing(mediaDesc) Then
-		Dim mediaDesc()
+	Dim desc()
+	If Not IsMissing(mediaDesc) Then
+		desc = mediaDesc
 	End If
-	openCalc() = StarDesktop.loadComponentFromURL(path, &quot;_blank&quot;, 0, mediaDesc())
+	openCalc() = StarDesktop.loadComponentFromURL(path, &quot;_blank&quot;, 0, desc())
 End Function
 
 &apos;
@@ -366,10 +381,11 @@ Function openImpress(Optional path$, Optional mediaDesc As Array) As com.sun.sta
 			path = convertToUrl(path)
 		End If
 	End If
-	If IsMissing(mediaDesc) Then
-		Dim mediaDesc()
+	Dim desc()
+	If Not IsMissing(mediaDesc) Then
+		desc = mediaDesc
 	End If
-	openImpress() = StarDesktop.loadComponentFromURL(path, &quot;_blank&quot;, 0, mediaDesc())
+	openImpress() = StarDesktop.loadComponentFromURL(path, &quot;_blank&quot;, 0, desc())
 End Function
 
 &apos;
