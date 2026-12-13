@@ -29,9 +29,9 @@
 # GitHub image:
 # The workflow is CI, `.github/workflows/ci.yml`. Each job runs the make target with its name.
 # The publish and version rules are in docs/pipeline-rules.md.
-# make pull VERSION=2.6.0-42
-# make run VERSION=2.6.0-42
-# VERSION is required. IMAGE is ghcr.io/rbe/odisee26.
+# make pull VERSION=2.6.0-42 pulls a published image. VERSION is required. IMAGE is ghcr.io/rbe/odisee26.
+# make run builds the local image and starts it in the pod odisee26-pod on http://127.0.0.1:8448.
+# make stop removes that pod.
 # The image copies named files. It excludes .claude/, CLAUDE.md, and docs/.
 #
 # JUnit:
@@ -45,7 +45,7 @@
 # They do not use the compose stack from make stack.
 #
 # Stop and remove:
-# make stop stops the test containers and the compose project odisee.
+# make stop-stack stops the test containers and the compose project odisee.
 # make rm removes them. The compose volumes stay.
 # make clean-images removes them and the images that these targets built or pulled.
 # A missing container or image is success. Other images on the machine stay.
@@ -114,6 +114,9 @@ PUBLISH_IMAGE = 1
 # make run and the launcher bind host port 8448 on 127.0.0.1, from
 # references/ports.md of r-github-pipeline. make stack keeps 8080.
 INSTALL_LAUNCHER = 1
+# make run and make stop come from container.mk. run builds the image and
+# starts it in the pod POD (odisee26-pod). MinIO and Keycloak stay in make stack.
+RUN_IMAGE = 1
 PORT = 8080
 HOST_PORT = 8448
 # The image is built from a context that holds the tested JAR and Odisee.oxt. container.mk
@@ -167,7 +170,7 @@ TOOL_RUN_ARGS = --network none
 PHP_RUN = $(TOOL_RUN) $(PHP_IMAGE)
 endif
 
-.PHONY: ensure-podman stack user token test-office test-minio test-java test-php pull rm clean-images
+.PHONY: ensure-podman stack user token test-office test-minio test-java test-php pull stop-stack rm clean-images
 
 # Podman must be on PATH. In CI, a runner without containers.conf gets one that works without systemd.
 # On a laptop this target writes no file, so it keeps the Podman settings of the user.
@@ -228,11 +231,7 @@ pull: ## Published GitHub image. VERSION is required, for example 2.6.0-42
 	$(if $(VERSION),,$(error VERSION is required, for example 2.6.0-42))
 	podman pull "$(IMAGE):$(VERSION)"
 
-run: ## Run that image on http://127.0.0.1:HOST_PORT. VERSION is required, for example 2.6.0-42
-	$(if $(VERSION),,$(error VERSION is required, for example 2.6.0-42))
-	podman run -it -p 127.0.0.1:$(HOST_PORT):$(PORT) "$(IMAGE):$(VERSION)"
-
-stop: ## Stop the test containers and the compose stack. A missing container is success
+stop-stack: ## Stop the test containers and the compose stack. A missing container is success
 	$(GRADLE_PODMAN) :webservice:stopOdisee
 
 rm: ## Remove those containers. A missing container is success
