@@ -355,7 +355,8 @@ public class OdiseeClientLocalTest {
     Files.createDirectories(userRoot.resolve("work"));
     Files.createDirectories(userRoot.resolve("output"));
     LetterTemplate.write(userRoot.resolve("template").resolve("Letter.ott"));
-    for (final String template : List.of("HalloOdisee.ott", "HelloOdisee.ott", "ImageTest.ott", "SectionTest.ott")) {
+    for (final String template :
+        List.of("HalloOdisee.ott", "HelloOdisee.ott", "ImageTest.ott", "SectionTest.ott")) {
       final Path source = containerVar().resolve("template").resolve(template);
       if (!Files.isRegularFile(source)) {
         fail("Template is missing: " + source);
