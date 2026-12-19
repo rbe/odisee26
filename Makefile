@@ -116,8 +116,8 @@ PUBLISH_IMAGE = 1
 # make install writes a launcher that runs the image. The service listens on
 # 8443 inside the image (EXPOSE 8443 in webservice/src/main/container/Containerfile), HTTPS only,
 # with a self-signed certificate that entrypoint.sh writes to var/tls.
-# make run and the launcher bind host port 8448 on 127.0.0.1, from
-# references/ports.md of r-github-pipeline. make stack binds the same port, so run one of them at a time.
+# make run and the launcher bind host port 8448 on 127.0.0.1. references/ports.md
+# of r-github-pipeline holds the port rules. make stack binds the same port, so run one of them at a time.
 INSTALL_LAUNCHER = 1
 # make run and make stop come from container.mk. run builds the image and
 # starts it in the pod POD (odisee26-pod). MinIO and Keycloak stay in make stack.
