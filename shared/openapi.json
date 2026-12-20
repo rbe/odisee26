@@ -3,7 +3,7 @@
   "info": {
     "title": "Odisee",
     "version": "2.6.0",
-    "description": "Odisee fills LibreOffice templates and returns the document. It follows contract version 2 of rbe/orgme-contract. The paths are relative to the context path /odisee."
+    "description": "Odisee fills LibreOffice templates and returns the document. It follows contract version 4 of rbe/orgme-contract. The paths are relative to the context path /odisee."
   },
   "servers": [
     {
@@ -475,7 +475,7 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2
+            "const": 4
           }
         }
       },

@@ -16,9 +16,9 @@ import java.nio.file.Path
  */
 class SubsystemContractTest extends GroovyTestCase {
 
-    void testHealthNamesOdiseeItsVersionAndContractTwo() {
+    void testHealthNamesOdiseeItsVersionAndContractFour() {
         Map body = new JsonSlurper().parseText(SubsystemHealth.json('2.6.0')) as Map
-        assertEquals([name: 'odisee26', version: '2.6.0', contract: 3], body)
+        assertEquals([name: 'odisee26', version: '2.6.0', contract: 4], body)
         assertEquals('unknown', (new JsonSlurper().parseText(SubsystemHealth.json(null)) as Map).version)
     }
 
