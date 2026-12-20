@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-20-contract-four
 title: Contract version 4 of rbe/orgme-contract
-status: started
+status: closed
 adrs: [ADR-0006]
 skills: [r-develop, r-jvm, r-record]
 roadmap: []
@@ -20,8 +20,8 @@ proposals: []
 
 ## Review
 
-Not invoked yet.
+`TOOLS=host make gates` passed: editorconfig, format, lint, test, and coverage. Integration was not run, because `TOOLS=host` starts no container. The check of orgme-contract v0.7.0 found no finding in `shared/openapi.json`. CI passed on PR 142.
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-bwrqlx` into `master` ships this slice.
