@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.gradle.api.tasks.SourceSetContainer
 import org.springframework.boot.gradle.tasks.run.BootRun
 
@@ -205,19 +206,12 @@ tasks.register<Exec>("startLibreOffice") {
     )
 }
 
-// compose.yaml is the one place that names the MinIO and the Keycloak image.
-fun composeImage(service: String): String {
-    val lines = file("src/main/container/compose.yaml").readLines()
-    val start = lines.indexOf("  $service:")
-    require(start >= 0) { "compose.yaml has no service $service" }
-    return lines.drop(start + 1)
-        .takeWhile { it.startsWith("    ") || it.isBlank() }
-        .first { it.trim().startsWith("image:") }
-        .substringAfter("image:")
-        .trim()
+// gradle/pod-images.properties is the one place that names the MinIO and the Keycloak image.
+val podImages = Properties().apply {
+    rootProject.file("gradle/pod-images.properties").reader().use { load(it) }
 }
-
-val minioImage = composeImage("minio")
+val minioImage: String = podImages.getProperty("MINIO_IMAGE")
+val keycloakImage: String = podImages.getProperty("KEYCLOAK_IMAGE")
 
 tasks.register<Exec>("startMinio") {
     group = "Odisee"
@@ -260,9 +254,6 @@ tasks.register<Test>("minioTest") {
     }
 }
 
-// Same tag as src/main/container/compose.yaml.
-val keycloakImage = composeImage("keycloak")
-
 tasks.register<Test>("libreOfficeTest") {
     group = "Odisee"
     description = "Tests 1-3 and one request per instruction against LibreOffice in Podman"
@@ -281,92 +272,25 @@ tasks.register<Test>("libreOfficeTest") {
     }
 }
 
-val imageBuildDir = layout.buildDirectory.dir("container/odisee")
-
-tasks.register<Copy>("prepareOdiseeImage") {
-    group = "Odisee"
-    description = "Stage the service image context with the JAR, Odisee.oxt, and the license texts"
-    dependsOn(tasks.named("bootJar"), ":oxt:buildExtension")
-    doFirst {
-        imageBuildDir.get().asFile.resolve("var").deleteRecursively()
-    }
-    from("src/main/container") {
-        exclude("var/**")
-    }
-    from(tasks.named("bootJar"))
-    from(rootProject.file("oxt/Odisee/dist/Odisee.oxt"))
-    // The license texts of Odisee and of the products it ships with, as in the zip.
-    from(rootProject.file("documentation/src/docs/asciidoc/LICENSE")) {
-        into("licenses")
-    }
-    into(imageBuildDir)
-}
-
-tasks.register<Exec>("buildOdiseeImage") {
-    group = "Odisee"
-    description = "Build the Odisee service image. Requires Podman. Not part of the default build."
-    dependsOn("prepareOdiseeImage")
-    workingDir(imageBuildDir)
-    commandLine(
-        podmanExecutable,
-        "build",
-        "-t", "odisee/odisee:$version",
-        "-t", "odisee/webservice:$version",
-        ".",
-    )
-}
-
-tasks.register<Exec>("startStack") {
-    group = "Odisee"
-    description = "Build the Odisee image and start odisee, minio, and keycloak. Not part of the default build."
-    dependsOn("buildOdiseeImage")
-    val compose = "$podmanBin compose -p odisee -f ${shellQuote(file("src/main/container/compose.yaml").absolutePath)}"
-    commandLine(
-        startAndWait(
-            start = """
-                export VERSION=${shellQuote(version.toString())}
-                $compose up -d
-            """,
-            ready = """
-                http_ok http://127.0.0.1:9000/minio/health/live 9000 \
-                    && http_ok http://127.0.0.1:8180/realms/odisee/.well-known/openid-configuration 8180 \
-                    && http_ok https://127.0.0.1:8448/odisee/ready 8448
-            """,
-            seconds = 180,
-            failure = "odisee, minio, or keycloak did not become ready",
-            diagnosis = listOf("$compose ps", "$compose logs --tail 80"),
-        ),
-    )
-}
-
 fun odiseeContainerCommand(action: String, images: List<String> = emptyList()): List<String> {
     val script = rootProject.file("gradle/odisee-containers.sh").absolutePath
-    val composeDir = file("src/main/container").absolutePath
-    return listOf("bash", script, action, podmanExecutable, composeDir, version.toString()) + images
-}
-
-tasks.register<Exec>("stopOdisee") {
-    group = "Odisee"
-    description = "Stop odisee-lo-test, odisee-minio-test, and the odisee compose project. A missing container is success."
-    commandLine = odiseeContainerCommand("stop")
+    return listOf("bash", script, action, podmanExecutable) + images
 }
 
 tasks.register<Exec>("removeOdiseeContainers") {
     group = "Odisee"
-    description = "Remove the test containers with podman rm -f and the compose project with podman compose down. A missing container is success."
+    description = "Remove the test containers odisee-lo-test and odisee-minio-test. A missing container is success."
     commandLine = odiseeContainerCommand("rm")
 }
 
 tasks.register<Exec>("cleanOdiseeImages") {
     group = "Odisee"
-    description = "Remove the LibreOffice test image and its stage image, the MinIO and Keycloak images, and the service image startStack builds. A missing image is success."
+    description = "Remove the LibreOffice test image, its stage image, and the MinIO and Keycloak images. A missing image is success."
     dependsOn("removeOdiseeContainers")
     commandLine = odiseeContainerCommand("images", listOf(
         "odisee-libreoffice-test:local",
         "odisee-office:local",
         minioImage,
         keycloakImage,
-        "odisee/odisee:$version",
-        "odisee/webservice:$version",
     ))
 }

@@ -1,35 +1,22 @@
 #!/usr/bin/env bash
-# Stop, remove, or delete the images of the Odisee test containers and the compose project.
+# Remove the Odisee test containers, or delete images by name.
 # A missing container or image is success. This script does not remove any other image.
 set -eu
 
-if [ "$#" -lt 4 ]; then
-  echo 'usage: odisee-containers.sh stop|rm|images PODMAN COMPOSE_DIR VERSION [IMAGE...]' >&2
+if [ "$#" -lt 2 ]; then
+  echo 'usage: odisee-containers.sh rm|images PODMAN [IMAGE...]' >&2
   exit 1
 fi
 
 action=$1
 podman=$2
-compose_dir=$3
-export VERSION=$4
-shift 4
-
-compose() {
-  "$podman" compose -p odisee -f "$compose_dir/compose.yaml" "$@"
-}
+shift 2
 
 # Containers started by startLibreOffice and startMinio.
 test_containers=(
   odisee-lo-test
   odisee-minio-test
 )
-
-stop_container() {
-  local name=$1
-  if "$podman" container exists "$name"; then
-    "$podman" stop "$name"
-  fi
-}
 
 # podman rm -f exits non-zero when the name is already gone.
 remove_container() {
@@ -51,17 +38,10 @@ remove_image() {
 }
 
 case "$action" in
-  stop)
-    for name in "${test_containers[@]}"; do
-      stop_container "$name"
-    done
-    compose stop
-    ;;
   rm)
     for name in "${test_containers[@]}"; do
       remove_container "$name"
     done
-    compose down
     ;;
   images)
     if [ "$#" -eq 0 ]; then

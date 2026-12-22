@@ -45,7 +45,7 @@ Any authenticated user may run macros.
 The macro name, library, and language must be plain names.
 A bad name is HTTP 400.
 `GET /odisee/ready` stays anonymous.
-The Keycloak compose service is in the administrators guide, <<machine-login>>.
+The Keycloak container of the pod is in the administrators guide, <<machine-login>>.
 
 [[callback-hosts]]
 Callback hosts
