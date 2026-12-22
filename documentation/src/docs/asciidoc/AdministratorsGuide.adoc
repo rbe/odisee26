@@ -238,8 +238,8 @@ Odisee is on `https://127.0.0.1:8448`.
 The `minio` service runs next to `odisee` on the `odisee-backend` network.
 Its image is `alpine/minio`, a MinIO community release. `compose.yaml` names the tag.
 Upstream `minio/minio` is not published for an anonymous pull, so the compose file pins this image instead.
-The API is port 9000.
-The console is port 9001.
+The API is `127.0.0.1:9000`.
+The console is `127.0.0.1:9001`.
 `MINIO_ROOT_USER` is `odisee` and `MINIO_ROOT_PASSWORD` is `odisee-secret`.
 The command is `minio server /data`.
 Objects stay on the `miniodata` volume.
@@ -281,7 +281,7 @@ The command is `start-dev --import-realm --hostname=http://keycloak:8080`.
 The realm file is `keycloak/odisee-realm.json`, mounted at `/opt/keycloak/data/import/odisee-realm.json`.
 Keycloak imports that file on start.
 The realm is `odisee`.
-The published port is 8180.
+The published port is `127.0.0.1:8180`.
 Inside the compose network the port is 8080.
 `KC_BOOTSTRAP_ADMIN_USERNAME` is `admin` and `KC_BOOTSTRAP_ADMIN_PASSWORD` is `admin`.
 
