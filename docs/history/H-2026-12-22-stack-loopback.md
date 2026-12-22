@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-22-stack-loopback
 title: MinIO and Keycloak of make stack listen on 127.0.0.1 only
-status: open
+status: closed
 adrs: []
 skills: [r-develop, r-security, r-review, r-record]
 roadmap: []
