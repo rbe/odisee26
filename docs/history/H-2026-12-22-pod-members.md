@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-22-pod-members
 title: MinIO and Keycloak run in the pod of make run
-status: open
+status: closed
 adrs: [ADR-0004, ADR-0007]
 skills: [r-develop, r-shell, r-security, r-review, r-record]
 roadmap: []

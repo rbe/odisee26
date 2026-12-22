@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-22-path-variable-routes
 title: The routes with a path variable answer again
-status: open
+status: closed
 adrs: [ADR-0001]
 skills: [r-develop, r-jvm, r-review, r-record]
 roadmap: []
