@@ -23,9 +23,8 @@ The published version is `make version`. A repository tag `v2.6.0` plus run `42`
 
 `user`, `bucket`, `token`, `pull`, `rm`, `clean-images`, `test-office`, and `test-minio` are the operator commands of a laptop, and no job calls them. `run` and `stop` come from `container.mk` with `RUN_IMAGE = 1`, so `make run` starts the local image with MinIO and Keycloak in the pod `odisee26-pod`.
 
+`.editorconfig` holds the template of `r-project-setup` and below it the settings of this repository. The Gradle files use 4 spaces. Groovy, XML, AsciiDoc, and the help text of `odictl` set no indent size, because they align columns. LibreOffice, Visual Studio, and third parties write the files in `oxt/Odisee/`, `clients/client-vbnet/`, the licence texts, and the XHTML DTDs, so these set no property.
+
 ## Divergences
 
-Each entry names the shared rule, what differs, and why.
-
-- Rule: `make test-changed` passes the selected tests to `TEST_CHANGED_RUNNER`. Here: `TEST_CHANGED_RUNNER` names the three Gradle modules with unit tests, `:webservice:test :clients:client-java:test :oxt:test`. Why: `gradle test --tests X` fails on a module that has no class `X`, and odisee26 is the only project with more than one Gradle module.
-- Rule: `.editorconfig` is the template of `r-project-setup`. Here: the Gradle files use 4 spaces. Java, Groovy, XML, AsciiDoc, and the help text of `odictl` set no indent size. The files in `oxt/Odisee/`, `clients/client-vbnet/`, the licence texts, and the XHTML DTDs set no property. Why: google-java-format owns the Java layout, and the other files align columns. LibreOffice, Visual Studio, and third parties write the unchecked files.
+None.

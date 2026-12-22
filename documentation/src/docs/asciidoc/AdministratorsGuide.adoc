@@ -355,7 +355,7 @@ The start log names the data folder and the token file, never the token.
 
 `GET /odisee/health` answers `{"name":"odisee26","version":"...","contract":2}`. It needs a login.
 `shared/openapi.json` describes the routes for OrgMe.
-`make contract-check` checks that file against `rbe/orgme-contract`. It needs `DEPS_TOKEN`, because that package is private.
+`make contract-check` checks that file against the public package `rbe/orgme-contract`.
 
 === Web Server
 
