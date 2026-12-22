@@ -12,7 +12,7 @@ proposals: []
 
 ## Plan
 
-`r-plan` was not invoked, because this is a defect. The compose file published 9000, 9001, and 8180 on every address of the host, and the passwords stand in this repository. The owner chose on 2026-12-22 to close these ports first. After that, the pod of `make run` replaces the compose stack.
+`r-plan` was not invoked, because this is a defect. The compose file published 9000, 9001, and 8180 on every address of the host, and the passwords stand in this repository. The owner chose on 2026-12-22 to close these ports first. The pod of `make run` comes next.
 
 ## Develop
 
