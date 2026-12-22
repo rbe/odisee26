@@ -23,7 +23,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | Keycloak | The OpenID Connect server that issues the login tokens in the local stack. | `webservice/src/main/container/keycloak/` |
 | macro | A LibreOffice script that a request names, for example in `post-macro`, and that Odisee runs inside the document. | `webservice/src/main/groovy/org/odisee/document/MacroNames.groovy` |
 | macro location | The place where LibreOffice looks for a macro: `document` (inside the template), `application` or `user` (the Basic libraries of the office instance), or `share` (scripts installed with LibreOffice). | `none` |
-| MinIO | The S3-compatible storage server of the local stack and of `make test-minio`. | `webservice/src/main/container/compose.yaml` |
+| MinIO | The S3-compatible storage server of the local stack and of `make test-minio`. | `gradle/pod-images.properties` |
 | odictl | The bash command that an admin runs on the host to start Odisee, to create users, buckets, and callback hosts, and to import a directory of templates. | `webservice/src/main/container/bin/odictl` |
 | odiinst | The file `etc/odiinst` that lists the host, the port, and the group of each office instance. | `webservice/src/main/groovy/org/odisee/document/OdiinstParser.groovy` |
 | ODISEE_HOME | The directory that holds `etc/` (configuration) and `var/user/` (the files of each user). | `none` |
