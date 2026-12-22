@@ -84,11 +84,10 @@ override GRADLE_RUN_ARGS += --init -e GITHUB_RUN_NUMBER -v "$(CURDIR)":"$(CURDIR
 # build/logs/<target>.log through LOG_RUN of contract.mk. They print one
 # line, or the end of the log on failure. In CI they print all output.
 
-# The command variables of the Make contract. Each runs the real recipe
-# below through SDLC_LOG, which writes build/logs and build/summaries.
-SETUP_CMD = @$(call SDLC_LOG,setup,_setup)
-BUILD_CMD = @$(call SDLC_LOG,build,_build)
-TEST_CMD = @$(call SDLC_LOG,test,_test)
+# The command variables of the Make contract. Each runs the real recipe below.
+SETUP_CMD = $(THIS_MAKE) --no-print-directory _setup
+BUILD_CMD = $(THIS_MAKE) --no-print-directory _build
+TEST_CMD = $(THIS_MAKE) --no-print-directory _test
 # The gates. Gradle runs in Podman. Spotless runs google-java-format on the Java files and
 # leaves Groovy and Kotlin files alone. Checkstyle is the linter of Java and CodeNarc is the linter of Groovy.
 FORMAT_CMD = $(GRADLE) spotlessCheck
@@ -99,17 +98,10 @@ INTEGRATION_CMD = @$(THIS_MAKE) --no-print-directory test-java test-office
 # jacocoRepoReport and testRepoReport come from reports.gradle of the r-jvm skill. They cover
 # every module that applies jacoco. jacoco_cover_map.py names the tests that cover each source
 # file, and diff-cover reads the repo report and writes build/coverage/diff.md.
-COVERAGE_CMD = set -eu; \
-	$(GRADLE) test jacocoRepoReport testRepoReport; \
-	files=$$(find . \( -path ./apm_modules -o -path ./node_modules -o -path ./.claude \) -prune -o -path '*/build/jacoco/test.exec' -print | sed 's|^\./||' | sort | tr '\n' ' '); \
-	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_cover_map.py $$files; \
-	report=build/reports/jacoco/repo/jacocoRepoReport.xml; \
-	repo=build/reports/jacoco/repo/jacocoRepo.xml; \
-	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_repo_paths.py "$$report" "$$repo"; \
-	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_summary.py "$$repo"; \
-	REPORT="$$repo" $(DIFF_COVER)
-# The modules that have unit tests. --tests filters the classes that the coverage map names.
-TEST_CHANGED_RUNNER = $(GRADLE) :webservice:test :clients:client-java:test :oxt:test
+COVERAGE_CMD = $(GRADLE_COVERAGE)
+# --tests filters the classes that the coverage map names. With the property
+# testChanged, a module that holds none of them passes.
+TEST_CHANGED_RUNNER = $(GRADLE) -PtestChanged test
 TEST_CHANGED_ARG = --tests
 # login comes from the contract: podman login ghcr.io with REGISTRY_USER and REGISTRY_TOKEN.
 PUBLISH_IMAGE = 1
@@ -179,9 +171,8 @@ RENDER_DOCS = 1
 DOCS_CMD = set -eu; \
 	$(GRADLE) :documentation:asciidoctor; \
 	rm -rf build/docs; \
-	mkdir -p build/docs build/summaries; \
-	cp -a documentation/build/docs/. build/docs/; \
-	printf '\# docs\n\n%s HTML files.\n' "$$(find build/docs -type f -name '*.html' | wc -l | tr -d ' ')" > build/summaries/docs.md
+	mkdir -p build/docs; \
+	cp -a documentation/build/docs/. build/docs/
 
 include .claude/skills/r-github-pipeline/sdlc.mk
 # wrapper, jvm-tooling, and the GRADLE_RUN line. podman-socket comes from tools.mk. GRADLE_IMAGE, JDK_IMAGE, and GRADLE_VERSION above win over its defaults.
@@ -227,7 +218,7 @@ ensure-podman:
 # run SETUP_CMD, BUILD_CMD, and TEST_CMD.
 
 test-java: ## Match CI: Java client office proof. Starts its own containers, not the pod of make run
-	@$(call SDLC_LOG,test-java,_test-java)
+	+@$(call LOG_RUN,test-java,_test-java)
 
 test-php: ## PHP client. Check the syntax of each PHP file and run JsonRequestTest.php
 	@set -eu; \
@@ -285,9 +276,9 @@ _clean-images:
 	$(GRADLE_PODMAN) :webservice:cleanOdiseeImages
 
 # make contract-check checks shared/openapi.json against the OrgMe subsystem contract
-# (rule 10 of rbe/orgme-contract). npm installs the private package @rbe/orgme-contract
-# at CONTRACT_REF into build/contract, so git needs DEPS_TOKEN. Node runs in Podman.
-# With TOOLS=host, node, npm, and git of the host run, and git may use its own login.
+# (rule 10 of rbe/orgme-contract). npm installs the package @rbe/orgme-contract
+# at CONTRACT_REF into build/contract. Node runs in Podman.
+# With TOOLS=host, node, npm, and git of the host run.
 NODE_IMAGE ?= docker.io/library/node:24
 CONTRACT_REF ?= v0.7.0
 CONTRACT_CHECK = set -eu; rm -rf build/contract; mkdir -p build/contract; cd build/contract; \
@@ -299,13 +290,13 @@ CONTRACT_RUN = sh -c
 else
 CONTRACT_RUN = $(TOOL_RUN) $(NODE_IMAGE) sh -c
 endif
-# TOOL_RUN of tools.mk runs the image. This target needs the network and the token,
-# so it replaces the --network none of make test-php.
-contract-check: TOOL_RUN_ARGS = $(PODMAN_NET_ARGS) $(DEPS_TOKEN_ENV)
+# TOOL_RUN of tools.mk runs the image. This target needs the network, so it replaces the
+# --network none of make test-php.
+contract-check: TOOL_RUN_ARGS = $(PODMAN_NET_ARGS)
 
 .PHONY: contract-check
-contract-check: ## Check shared/openapi.json against the OrgMe subsystem contract. Needs DEPS_TOKEN
-	@$(CONTRACT_RUN) '$(DEPS_GIT_AUTH); $(CONTRACT_CHECK)'
+contract-check: ## Check shared/openapi.json against the OrgMe subsystem contract
+	@$(CONTRACT_RUN) '$(CONTRACT_CHECK)'
 
 clean: ## Remove build/ and .gradle/
 	rm -rf build .gradle
@@ -313,8 +304,7 @@ clean: ## Remove build/ and .gradle/
 _setup:
 	@set -eu; \
 	$(GRADLE) --version; \
-	$(GRADLE) -q :dependencies :webservice:dependencies :clients:client-java:dependencies :documentation:dependencies > /dev/null; \
-	printf '# setup\n\nDependencies resolved into the Gradle cache. JDK 21 in Podman.\n' > build/summaries/setup.md
+	$(GRADLE) -q :dependencies :webservice:dependencies :clients:client-java:dependencies :documentation:dependencies > /dev/null
 
 _build:
 	@set -eu; \
@@ -324,17 +314,14 @@ _build:
 	test "$$(printf '%s\n' "$$jars" | grep -c .)" -eq 1; \
 	cp "$$jars" build/dist/application.jar; \
 	test -f oxt/Odisee/dist/Odisee.oxt; \
-	cp oxt/Odisee/dist/Odisee.oxt build/dist/Odisee.oxt; \
-	printf '# build\n\nJAR build/dist/application.jar\nExtension build/dist/Odisee.oxt\n' > build/summaries/build.md
+	cp oxt/Odisee/dist/Odisee.oxt build/dist/Odisee.oxt
 
 _test:
 	@set -eu; \
 	$(GRADLE) :webservice:test :clients:client-java:test :oxt:test :test jacocoTestReport; \
-	$(THIS_MAKE) --no-print-directory test-php; \
-	printf '# test\n\nJUnit XML is under build/test-results/<project>. Coverage is in build/reports/jacoco.\n' > build/summaries/test.md
+	$(THIS_MAKE) --no-print-directory test-php
 
 _test-java:
 	@set -eu; \
 	$(THIS_MAKE) --no-print-directory ensure-podman; \
-	$(GRADLE_PODMAN) :clients:client-java:javaClientOfficeTest; \
-	printf '# test-java\n\nJava client office proof.\n' > build/summaries/test-java.md
+	$(GRADLE_PODMAN) :clients:client-java:javaClientOfficeTest
